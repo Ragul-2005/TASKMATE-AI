@@ -2,7 +2,9 @@
 
 <div align="center">
 
-<img src="static/icons/taskmate-icon.svg" alt="TASKMATE AI logo" width="120">
+<img src="./assets/taskmate-ai-banner.gif"
+     alt="TASKMATE AI animated title banner"
+     width="100%">
 
 ### Turn intentions into completed tasks
 
