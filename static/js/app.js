@@ -1,0 +1,402 @@
+
+let tasks = [];
+let taskRequestInProgress = false;
+
+function renderTasks() {
+    const list = document.getElementById("taskList");
+
+    if (!tasks.length) {
+        list.innerHTML = `
+            <div class="task-card">
+                <div class="task-info">
+                    <h3>No tasks yet</h3>
+                    <p>Add your first task to begin.</p>
+                </div>
+            </div>`;
+        updateStats();
+        return;
+    }
+
+    list.innerHTML = tasks.map((task) => `
+        <div class="task-card ${task.completed ? "completed" : ""}">
+            <input type="checkbox"
+                ${task.completed ? "checked" : ""}
+                onchange="toggleTask('${task.id}')"
+                aria-label="Mark ${escapeHTML(task.title)} complete">
+
+            <div class="task-info">
+                <h3>${escapeHTML(task.title)}</h3>
+                <div class="task-meta">
+                    <span>${task.estimated_minutes} min</span>
+                    <span class="priority-${task.priority}">
+                        ${escapeHTML(task.priority)} priority
+                    </span>
+                    ${task.deadline ? `<span>Due ${escapeHTML(formatDeadline(task.deadline))}</span>` : ""}
+                </div>
+            </div>
+
+            <div class="task-actions">
+                <button class="task-action" type="button"
+                        onclick="editTask('${task.id}')">Edit</button>
+                <button class="task-action delete" type="button"
+                        onclick="deleteTask('${task.id}')">Delete</button>
+            </div>
+        </div>
+    `).join("");
+
+    updateStats();
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function formatDeadline(value) {
+    const date = new Date(`${value}T00:00:00`);
+    return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short"
+    });
+}
+
+async function toggleTask(taskId) {
+    const task = tasks.find(item => String(item.id) === String(taskId));
+    if (!task) return;
+    await updateTask(taskId, {completed: !task.completed});
+}
+
+function updateStats() {
+    const completed = tasks.filter(t => t.completed).length;
+
+    document.getElementById("completedCount").textContent =
+        completed;
+
+    document.getElementById("remainingCount").textContent =
+        tasks.length - completed;
+
+    updateAchievements();
+}
+
+function updateAchievements() {
+    const completed = tasks.filter(task => task.completed).length;
+    const unlocked = {
+        starter: tasks.length > 0,
+        finisher: completed > 0,
+        focus: focusStarted
+    };
+    let count = 0;
+
+    document.querySelectorAll("[data-achievement]").forEach((achievement) => {
+        const isUnlocked = unlocked[achievement.dataset.achievement];
+        achievement.classList.toggle("unlocked", isUnlocked);
+        achievement.querySelector(".achievement-state").textContent =
+            isUnlocked ? "Unlocked" : "Locked";
+        if (isUnlocked) count += 1;
+    });
+
+    const achievementCount = document.getElementById("achievementCount");
+    if (achievementCount) achievementCount.textContent = `${count} / 3`;
+}
+
+function addTask() {
+    openTaskDialog();
+}
+
+function editTask(taskId) {
+    const task = tasks.find(item => String(item.id) === String(taskId));
+    if (!task) return;
+    openTaskDialog(task);
+}
+
+async function deleteTask(taskId) {
+    if (!window.confirm("Delete this task?")) return;
+
+    const response = await taskRequest(`/api/tasks/${taskId}`, {
+        method: "DELETE"
+    });
+    if (response.ok) {
+        tasks = tasks.filter(task => String(task.id) !== String(taskId));
+        renderTasks();
+    }
+}
+
+function showAssistant() {
+    const dialog = document.getElementById("aiDialog");
+    if (dialog) dialog.showModal();
+}
+
+function startFocus() {
+    const timer = document.getElementById("focusTimer");
+    const status = document.getElementById("focusStatus");
+    const button = document.getElementById("focusButton");
+
+    if (!timer || !status || !button) return;
+
+    if (focusInterval) {
+        clearInterval(focusInterval);
+        focusInterval = null;
+        status.textContent = "Focus session paused";
+        button.textContent = "Resume Focus Session";
+        return;
+    }
+
+    focusStarted = true;
+    updateAchievements();
+
+    if (focusSeconds <= 0) {
+        focusSeconds = 25 * 60;
+    }
+
+    status.textContent = "Focus session in progress";
+    button.textContent = "Pause Focus Session";
+    updateFocusTimer();
+
+    focusInterval = setInterval(() => {
+        focusSeconds -= 1;
+        updateFocusTimer();
+
+        if (focusSeconds <= 0) {
+            clearInterval(focusInterval);
+            focusInterval = null;
+            status.textContent = "Focus session complete";
+            button.textContent = "Start Another Session";
+        }
+    }, 1000);
+}
+
+let focusSeconds = 25 * 60;
+let focusInterval = null;
+let focusStarted = false;
+
+function updateFocusTimer() {
+    const timer = document.getElementById("focusTimer");
+    if (!timer) return;
+
+    const minutes = Math.floor(focusSeconds / 60);
+    const seconds = focusSeconds % 60;
+    timer.textContent =
+        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function navigate(page, element) {
+    document.querySelectorAll(".nav-item")
+        .forEach(item => item.classList.remove("active"));
+
+    element.classList.add("active");
+
+    if (page === "tasks") {
+        document.querySelector(".tasks-section")
+            .scrollIntoView({ behavior: "smooth" });
+    } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+}
+
+document.getElementById("currentDate").textContent =
+    new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+    }).toUpperCase();
+
+renderTasks();
+
+async function loadTasks() {
+    const response = await taskRequest("/api/tasks");
+    if (!response.ok) return;
+    tasks = await response.json();
+    renderTasks();
+}
+
+function taskRequest(url, options = {}) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    return fetch(url, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+            ...(options.headers || {})
+        }
+    });
+}
+
+const taskDialog = document.getElementById("taskDialog");
+const taskForm = document.getElementById("taskForm");
+const taskDialogClose = document.getElementById("taskDialogClose");
+
+function openTaskDialog(task = null) {
+    taskForm.reset();
+    document.getElementById("taskId").value = task ? task.id : "";
+    document.getElementById("taskTitle").value = task ? task.title : "";
+    document.getElementById("taskDeadline").value = task ? task.deadline || "" : "";
+    document.getElementById("taskPriority").value = task ? task.priority : "medium";
+    document.getElementById("taskEstimate").value =
+        task ? task.estimated_minutes : 30;
+    document.getElementById("taskDialogTitle").textContent =
+        task ? "Edit task" : "Add task";
+    document.getElementById("taskFormError").textContent = "";
+    taskDialog.showModal();
+}
+
+if (taskDialog && taskForm && taskDialogClose) {
+    taskDialogClose.addEventListener("click", () => taskDialog.close());
+    taskDialog.addEventListener("click", (event) => {
+        if (event.target === taskDialog) taskDialog.close();
+    });
+
+    taskForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (taskRequestInProgress) return;
+
+        taskRequestInProgress = true;
+        const taskId = document.getElementById("taskId").value;
+        const payload = {
+            title: document.getElementById("taskTitle").value,
+            deadline: document.getElementById("taskDeadline").value || null,
+            priority: document.getElementById("taskPriority").value,
+            estimated_minutes: Number(document.getElementById("taskEstimate").value)
+        };
+
+        const response = await taskRequest(
+            taskId ? `/api/tasks/${taskId}` : "/api/tasks",
+            {
+                method: taskId ? "PATCH" : "POST",
+                body: JSON.stringify(payload)
+            }
+        );
+        taskRequestInProgress = false;
+
+        if (!response.ok) {
+            const body = await response.json();
+            document.getElementById("taskFormError").textContent =
+                body.error || "Unable to save task.";
+            return;
+        }
+
+        const savedTask = await response.json();
+        if (taskId) {
+            tasks = tasks.map(task =>
+                String(task.id) === String(taskId) ? savedTask : task
+            );
+        } else {
+            tasks.unshift(savedTask);
+        }
+        taskDialog.close();
+        renderTasks();
+    });
+}
+
+async function updateTask(taskId, fields) {
+    const response = await taskRequest(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        body: JSON.stringify(fields)
+    });
+    if (!response.ok) return;
+    const savedTask = await response.json();
+    tasks = tasks.map(task =>
+        String(task.id) === String(taskId) ? savedTask : task
+    );
+    renderTasks();
+}
+
+loadTasks();
+
+const profileDialog = document.getElementById("profileDialog");
+const profileButton = document.getElementById("profileButton");
+const profileClose = document.getElementById("profileClose");
+
+if (profileDialog && profileButton && profileClose) {
+    profileButton.addEventListener("click", () => profileDialog.showModal());
+    profileClose.addEventListener("click", () => profileDialog.close());
+    profileDialog.addEventListener("click", (event) => {
+        if (event.target === profileDialog) profileDialog.close();
+    });
+}
+
+const aiDialog = document.getElementById("aiDialog");
+const aiForm = document.getElementById("aiForm");
+const aiDialogClose = document.getElementById("aiDialogClose");
+let generatedPlan = null;
+
+if (aiDialog && aiForm && aiDialogClose) {
+    aiDialogClose.addEventListener("click", () => aiDialog.close());
+    aiDialog.addEventListener("click", (event) => {
+        if (event.target === aiDialog) aiDialog.close();
+    });
+
+    aiForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const goal = document.getElementById("aiGoal").value.trim();
+        const status = document.getElementById("aiStatus");
+        const submit = document.getElementById("aiSubmit");
+        const planContainer = document.getElementById("aiPlan");
+
+        if (!goal) {
+            status.textContent = "Describe what you want to accomplish.";
+            return;
+        }
+
+        submit.disabled = true;
+        submit.textContent = "Generating...";
+        status.textContent = "";
+        planContainer.hidden = true;
+
+        try {
+            const response = await taskRequest("/api/ai/plan", {
+                method: "POST",
+                body: JSON.stringify({goal})
+            });
+            const body = await response.json();
+            if (!response.ok) {
+                status.textContent = body.error || "Unable to generate a plan.";
+                return;
+            }
+
+            generatedPlan = body;
+            document.getElementById("aiPlanSummary").textContent = body.summary;
+            document.getElementById("aiPlanTasks").innerHTML =
+                body.tasks.map(task => `
+                    <div class="ai-plan-task">
+                        <h4>${escapeHTML(task.title)}</h4>
+                        <p>${escapeHTML(task.priority)} priority · ${task.estimated_minutes} min</p>
+                    </div>
+                `).join("");
+            planContainer.hidden = false;
+        } catch (_error) {
+            status.textContent = "Unable to reach TASKMATE AI.";
+        } finally {
+            submit.disabled = false;
+            submit.textContent = "Generate Task Plan";
+        }
+    });
+
+    document.getElementById("aiAddPlan").addEventListener("click", async () => {
+        if (!generatedPlan) return;
+        const button = document.getElementById("aiAddPlan");
+        button.disabled = true;
+        button.textContent = "Adding...";
+
+        for (const task of generatedPlan.tasks) {
+            const response = await taskRequest("/api/tasks", {
+                method: "POST",
+                body: JSON.stringify(task)
+            });
+            if (!response.ok) {
+                document.getElementById("aiStatus").textContent =
+                    "A task could not be added.";
+                break;
+            }
+        }
+
+        await loadTasks();
+        button.disabled = false;
+        button.textContent = "Add Plan to My Tasks";
+        aiDialog.close();
+    });
+}

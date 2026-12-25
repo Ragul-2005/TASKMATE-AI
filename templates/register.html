@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <meta name="description" content="Create your TASKMATE AI account">
+    <title>Create Account | TASKMATE AI</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="register-title">
+        <div class="brand" aria-label="TASKMATE AI">
+            <span class="brand-mark">T</span>
+            <span>TASKMATE <strong>AI</strong></span>
+        </div>
+
+        <div class="intro">
+            <p class="eyebrow">START YOUR PRODUCTIVE DAY</p>
+            <h1 id="register-title">Create account</h1>
+            <p>One simple place for tasks, focus and daily momentum.</p>
+        </div>
+
+        <form class="auth-form" method="POST" action="{{ url_for('auth.register') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="field">
+                <label for="full_name">Full name</label>
+                <input id="full_name" name="full_name" type="text" autocomplete="name"
+                       value="{{ form_data.full_name }}" required
+                       aria-invalid="{{ 'true' if errors.full_name else 'false' }}"
+                       aria-describedby="full-name-error">
+                <span class="field-error" id="full-name-error">{{ errors.full_name or '' }}</span>
+            </div>
+
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email"
+                       value="{{ form_data.email }}" required
+                       aria-invalid="{{ 'true' if errors.email else 'false' }}"
+                       aria-describedby="email-error">
+                <span class="field-error" id="email-error">{{ errors.email or '' }}</span>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                    <input id="password" name="password" type="password"
+                           autocomplete="new-password" minlength="8" required
+                           aria-invalid="{{ 'true' if errors.password else 'false' }}"
+                           aria-describedby="password-error">
+                    <button class="password-toggle" type="button"
+                            data-password-toggle="password"
+                            aria-label="Show password">Show</button>
+                </div>
+                <span class="field-error" id="password-error">{{ errors.password or '' }}</span>
+            </div>
+
+            <div class="field">
+                <label for="confirm_password">Confirm password</label>
+                <div class="password-wrap">
+                    <input id="confirm_password" name="confirm_password" type="password"
+                           autocomplete="new-password" minlength="8" required
+                           aria-invalid="{{ 'true' if errors.confirm_password else 'false' }}"
+                           aria-describedby="confirm-password-error">
+                    <button class="password-toggle" type="button"
+                            data-password-toggle="confirm_password"
+                            aria-label="Show password">Show</button>
+                </div>
+                <span class="field-error" id="confirm-password-error">
+                    {{ errors.confirm_password or '' }}
+                </span>
+            </div>
+
+            <label class="check-label terms-label">
+                <input type="checkbox" name="terms" required
+                       aria-invalid="{{ 'true' if errors.terms else 'false' }}">
+                <span>I agree to the Terms &amp; Conditions</span>
+            </label>
+            <span class="field-error" id="terms-error">{{ errors.terms or '' }}</span>
+
+            <button class="primary-button" type="submit">Create Account</button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+        </p>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "TASKMATE AI",
+  "short_name": "TASKMATE",
+  "description": "An AI-powered personal productivity assistant.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10101C",
+  "theme_color": "#8055F5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icons/taskmate-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <meta name="description" content="Sign in to TASKMATE AI">
+    <title>Sign In | TASKMATE AI</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="login-title">
+        <div class="brand" aria-label="TASKMATE AI">
+            <span class="brand-mark">T</span>
+            <span>TASKMATE <strong>AI</strong></span>
+        </div>
+
+        <div class="intro">
+            <p class="eyebrow">YOUR DAY, ORGANIZED</p>
+            <h1 id="login-title">Welcome back</h1>
+            <p>Sign in to keep your tasks and focus sessions moving.</p>
+        </div>
+
+        {% if errors.credentials %}
+            <div class="alert alert-error" role="alert">{{ errors.credentials }}</div>
+        {% endif %}
+
+        <form class="auth-form" method="POST" action="{{ url_for('auth.login') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email"
+                       value="{{ form_data.email }}" required
+                       aria-invalid="{{ 'true' if errors.email else 'false' }}"
+                       aria-describedby="email-error">
+                <span class="field-error" id="email-error">{{ errors.email or '' }}</span>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                    <input id="password" name="password" type="password"
+                           autocomplete="current-password" required
+                           aria-invalid="{{ 'true' if errors.password else 'false' }}"
+                           aria-describedby="password-error">
+                    <button class="password-toggle" type="button"
+                            data-password-toggle="password"
+                            aria-label="Show password">Show</button>
+                </div>
+                <span class="field-error" id="password-error">{{ errors.password or '' }}</span>
+            </div>
+
+            <div class="form-row">
+                <label class="check-label">
+                    <input type="checkbox" name="remember">
+                    <span>Remember me</span>
+                </label>
+                <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+            </div>
+
+            <button class="primary-button" type="submit">Sign In</button>
+        </form>
+
+        <div class="divider"><span>or continue with</span></div>
+
+        <form method="POST" action="{{ url_for('auth.guest') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="secondary-button" type="submit">
+                <span aria-hidden="true">✦</span> Try Guest Demo
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            New to TASKMATE? <a href="{{ url_for('auth.register') }}">Create account</a>
+        </p>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

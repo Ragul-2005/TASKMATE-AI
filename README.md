@@ -1,0 +1,289 @@
+# TASKMATE AI
+
+<div align="center">
+
+<img src="static/icons/taskmate-icon.svg" alt="TASKMATE AI logo" width="120">
+
+### Turn intentions into completed tasks
+
+An AI-powered, mobile-first productivity assistant built for the
+**Sarvam AI Year-End Hackathon 2026**.
+
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8)](https://web.dev/progressive-web-apps/)
+[![Sarvam AI](https://img.shields.io/badge/Sarvam-105B-8055F5)](https://www.sarvam.ai/)
+
+</div>
+
+---
+
+## ✨ Overview
+
+**TASKMATE AI** helps users overcome procrastination and turn everyday goals into manageable, prioritized actions.
+
+Users can:
+
+- Sign up, sign in, and manage a secure session
+- Explore the application through a temporary guest account
+- Add, edit, delete, prioritize, and complete tasks
+- Set deadlines and estimated durations
+- Generate structured task plans with **Sarvam 105B**
+- Track completed and pending work
+- Use a built-in focus timer
+- View personal details and achievements
+- Install the application as an Android-friendly PWA
+
+---
+
+## 🚀 Current Features
+
+### Authentication
+
+- Secure registration and login
+- Werkzeug password hashing
+- SQLite user storage
+- Flask session management
+- CSRF protection
+- Remember-me support
+- Protected dashboard routes
+- Guest demo access
+- Logout
+
+### Task Management
+
+- Persistent SQLite tasks
+- Add, edit, and delete
+- Complete or reopen tasks
+- Low, medium, and high priorities
+- Deadlines
+- Estimated minutes
+- Live completed/pending statistics
+- Temporary task storage for guest users
+
+### Sarvam AI
+
+- Server-side **Sarvam 105B** task planning
+- Goal-to-task breakdown
+- Automatic priority suggestions
+- Estimated durations
+- Structured JSON responses
+- Generated tasks added to the dashboard
+- API key kept out of frontend code
+
+### Dashboard & PWA
+
+- Personalized welcome
+- Today’s task overview
+- AI assistant section
+- 25-minute focus timer
+- Profile panel with personal details
+- Achievement tracking
+- Mobile-first dark interface
+- Web App Manifest and service worker
+
+---
+
+## 🧱 Technology
+
+| Area | Technology |
+|---|---|
+| Backend | Python + Flask |
+| Database | SQLite |
+| Authentication | Flask sessions + Werkzeug hashing |
+| AI | Sarvam 105B via `sarvamai` |
+| Frontend | HTML5, CSS3, JavaScript |
+| PWA | Web App Manifest + Service Worker |
+
+No React, Node.js, Bootstrap, or frontend framework is used.
+
+---
+
+## 📁 Project Structure
+
+```text
+TaskMate_AI/
+├── app.py                  # Flask application factory
+├── auth.py                 # Authentication routes and session protection
+├── ai.py                   # Sarvam AI API endpoint
+├── tasks.py                # Task API and validation
+├── database/
+│   ├── db.py               # SQLite connection and schema
+│   └── models.py           # User and task database operations
+├── services/
+│   └── sarvam.py           # Sarvam SDK integration
+├── templates/
+│   ├── login.html
+│   ├── register.html
+│   ├── forgot_password.html
+│   └── index.html
+├── static/
+│   ├── css/
+│   ├── js/
+│   ├── icons/
+│   ├── manifest.webmanifest
+│   └── sw.js
+├── tests/
+│   └── test_auth.py
+├── .env.example
+├── .gitignore
+└── requirements.txt
+```
+
+---
+
+## ⚙️ Local Setup
+
+### 1. Create a virtual environment
+
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 2. Install dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+Copy the example file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env`:
+
+```env
+SECRET_KEY=replace-with-a-random-secret
+DATABASE_PATH=database/taskmate.db
+COOKIE_SECURE=false
+SARVAM_API_KEY=your-sarvam-api-key
+SARVAM_MODEL=sarvam-105b
+```
+
+> Never commit `.env` or expose the Sarvam API key in frontend code.
+
+### 4. Run the application
+
+```powershell
+python app.py
+```
+
+Open:
+
+```text
+http://127.0.0.1:5000/login
+```
+
+The SQLite database is created automatically.
+
+---
+
+## 🧪 Testing
+
+Run the full test suite:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+The tests cover:
+
+- Protected dashboard access
+- Registration, login, and logout
+- Duplicate email handling
+- Password hashing
+- Guest access
+- Authenticated task CRUD
+- Guest task CRUD
+- Sarvam plan endpoint
+- Sarvam response parsing
+
+---
+
+## 📱 Android Browser Testing
+
+1. Connect the PC and Android phone to the same Wi-Fi.
+2. Find the PC IPv4 address:
+
+   ```powershell
+   ipconfig
+   ```
+
+3. Run the Flask application.
+4. Open this URL on Android:
+
+   ```text
+   http://<PC-IP>:5000/login
+   ```
+
+For local PWA testing with Android:
+
+```powershell
+adb reverse tcp:5000 tcp:5000
+```
+
+Then open:
+
+```text
+http://localhost:5000/login
+```
+
+---
+
+## 🔐 Security Notes
+
+- `.env` is excluded from Git
+- Passwords are hashed with Werkzeug
+- Session cookies are HTTP-only and SameSite=Lax
+- CSRF tokens protect state-changing requests
+- API keys remain on the server
+- Database files are excluded from Git
+- Production deployment should use HTTPS and `COOKIE_SECURE=true`
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Authentication and secure sessions
+- [x] Mobile-first dashboard
+- [x] SQLite task management
+- [x] Sarvam 105B task planning
+- [ ] Forgot-password email delivery and reset flow
+- [ ] Saaras speech recognition
+- [ ] Bulbul text-to-speech responses
+- [ ] Tamil and English voice interaction
+- [ ] Intelligent rescheduling
+- [ ] Offline task synchronization
+- [ ] Production deployment
+
+---
+
+## 🤝 Contributing
+
+1. Create a feature branch.
+2. Keep changes focused and tested.
+3. Never commit secrets or generated database files.
+4. Run the test suite before opening a pull request.
+
+---
+
+<div align="center">
+
+**TASKMATE AI** — Small steps. Big progress.
+
+Built for the Sarvam AI Year-End Hackathon 2026.
+
+</div>
