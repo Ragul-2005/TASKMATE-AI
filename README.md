@@ -108,13 +108,16 @@ Users can:
 | Area | Technology |
 |---|---|
 | Backend | Python + Flask |
-| Database | SQLite |
+| Database | SQLite (local) / PostgreSQL (production) |
 | Authentication | Flask sessions + Werkzeug hashing |
 | AI | Sarvam 105B via `sarvamai` |
 | Frontend | HTML5, CSS3, JavaScript |
 | PWA | Web App Manifest + Service Worker |
 
 No React, Node.js, Bootstrap, or frontend framework is used.
+
+For local development, TASKMATE uses SQLite. On Render, `DATABASE_URL`
+connects the application to a persistent PostgreSQL database.
 
 ---
 
@@ -190,12 +193,16 @@ Edit `.env`:
 ```env
 SECRET_KEY=replace-with-a-random-secret
 DATABASE_PATH=database/taskmate.db
+DATABASE_URL=
 COOKIE_SECURE=false
 SARVAM_API_KEY=your-sarvam-api-key
 SARVAM_MODEL=sarvam-105b
 ```
 
 > Never commit `.env` or expose the Sarvam API key in frontend code.
+
+For PostgreSQL, set `DATABASE_URL` to a PostgreSQL connection string.
+Leave it blank to use the local SQLite database.
 
 ### 4. Run the application
 
@@ -312,6 +319,7 @@ http://localhost:5000/login
 - [x] Dedicated task slide with pending/completed sections
 - [x] High-priority dashboard preview capped at three tasks
 - [x] SQLite task management
+- [x] PostgreSQL-ready production database adapter
 - [x] Sarvam 105B task planning
 - [x] Contextual task chat with Sarvam 105B
 - [x] Saaras Tamil/English speech-to-text
@@ -321,7 +329,7 @@ http://localhost:5000/login
 - [ ] Tamil and English voice interaction
 - [ ] Intelligent rescheduling
 - [ ] Offline task synchronization
-- [ ] Production deployment
+- [x] Render deployment configuration
 
 ---
 

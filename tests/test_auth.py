@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from app import create_app
 from database.db import get_db
+from database.db import normalize_database_url
 from services.sarvam import (
     generate_task_chat,
     generate_task_plan,
@@ -39,6 +40,12 @@ class AuthFlowTests(unittest.TestCase):
         response = self.client.get("/dashboard")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.headers["Location"])
+
+    def test_postgres_url_normalization(self):
+        self.assertEqual(
+            normalize_database_url("postgres://host/taskmate"),
+            "postgresql://host/taskmate",
+        )
 
     def test_tasks_page_requires_authentication(self):
         response = self.client.get("/tasks")

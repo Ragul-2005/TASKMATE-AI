@@ -1,8 +1,6 @@
-import sqlite3
-
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import get_db
+from database.db import IntegrityError, get_db
 
 
 def create_user(full_name, email, password):
@@ -13,20 +11,22 @@ def create_user(full_name, email, password):
             """
             INSERT INTO users (full_name, email, password_hash)
             VALUES (?, ?, ?)
+            RETURNING id
             """,
             (full_name, email, password_hash),
         )
+        user_id = cursor.fetchone()["id"]
         db.commit()
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         return None
 
-    return get_user_by_id(cursor.lastrowid)
+    return get_user_by_id(user_id)
 
 
 def get_user_by_email(email):
     return get_db().execute(
-        "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
+        "SELECT * FROM users WHERE LOWER(email) = LOWER(?)",
         (email,),
     ).fetchone()
 
@@ -86,11 +86,13 @@ def create_task(user_id, title, deadline, priority, estimated_minutes):
         INSERT INTO tasks
             (user_id, title, deadline, priority, estimated_minutes)
         VALUES (?, ?, ?, ?, ?)
+        RETURNING id
         """,
         (user_id, title, deadline, priority, estimated_minutes),
     )
+    task_id = cursor.fetchone()["id"]
     get_db().commit()
-    return get_task_by_id(cursor.lastrowid, user_id)
+    return get_task_by_id(task_id, user_id)
 
 
 def get_task_by_id(task_id, user_id):

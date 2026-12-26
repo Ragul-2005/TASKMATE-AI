@@ -12,9 +12,19 @@ services:
         generateValue: true
       - key: DATABASE_PATH
         value: database/taskmate.db
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taskmate-db
+          property: connectionString
       - key: COOKIE_SECURE
         value: true
       - key: SARVAM_API_KEY
         sync: false
       - key: SARVAM_MODEL
         value: sarvam-105b
+
+databases:
+  - name: taskmate-db
+    plan: free
+    databaseName: taskmate
+    user: taskmate
