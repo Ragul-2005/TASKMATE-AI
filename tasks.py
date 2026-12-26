@@ -1,6 +1,6 @@
 import hmac
 import secrets
-from datetime import date
+from datetime import date, datetime, timezone
 
 from flask import Blueprint, jsonify, request, session
 
@@ -141,6 +141,19 @@ def _guest_task_response(task_id):
     return None
 
 
+def _normalize_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return None
+
+
 @tasks_bp.route("/api/tasks", methods=["GET", "POST"])
 def task_collection():
     user_id = _authenticated_user_id()
@@ -179,6 +192,36 @@ def task_collection():
         _save_guest_tasks(guest_tasks)
 
     return jsonify(task), 201
+
+
+@tasks_bp.route("/api/tasks/calendar", methods=["GET"])
+def calendar_tasks():
+    user_id = _authenticated_user_id()
+    if not user_id and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    month = request.args.get("month", "")
+    try:
+        month_date = date.fromisoformat(f"{month}-01")
+    except ValueError:
+        return jsonify({"error": "Use a YYYY-MM month."}), 400
+
+    calendar_items = []
+    for task in _task_list_for_session(user_id):
+        deadline = _normalize_date(task.get("deadline"))
+        completed_at = _normalize_date(task.get("completed_at"))
+        if (
+            deadline
+            and deadline.year == month_date.year
+            and deadline.month == month_date.month
+        ) or (
+            completed_at
+            and completed_at.year == month_date.year
+            and completed_at.month == month_date.month
+        ):
+            calendar_items.append(task)
+
+    return jsonify({"month": month, "tasks": calendar_items})
 
 
 @tasks_bp.route("/api/tasks/reschedule/proposal", methods=["POST"])
@@ -262,7 +305,14 @@ def task_detail(task_id):
         task = None
         for index, guest_task in enumerate(guest_tasks):
             if guest_task["id"] == task_id:
-                guest_tasks[index] = {**guest_task, **fields}
+                updated_task = {**guest_task, **fields}
+                if "completed" in fields:
+                    updated_task["completed_at"] = (
+                        datetime.now(timezone.utc).isoformat()
+                        if fields["completed"]
+                        else None
+                    )
+                guest_tasks[index] = updated_task
                 task = guest_tasks[index]
                 break
         _save_guest_tasks(guest_tasks)

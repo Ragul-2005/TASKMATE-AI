@@ -337,6 +337,94 @@ class AuthFlowTests(unittest.TestCase):
         )
         self.assertNotEqual(updated_task["deadline"], "2000-01-01")
 
+    def test_calendar_api_and_completion_date(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Calendar User",
+                "email": "calendar@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        today = date.today().isoformat()
+        task = self.client.post(
+            "/api/tasks",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={
+                "title": "Calendar task",
+                "deadline": today,
+                "priority": "high",
+                "estimated_minutes": 30,
+            },
+        ).get_json()
+
+        completed = self.client.patch(
+            f"/api/tasks/{task['id']}",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={"completed": True},
+        )
+        self.assertEqual(completed.status_code, 200)
+        self.assertIsNotNone(completed.get_json()["completed_at"])
+
+        response = self.client.get(
+            f"/api/tasks/calendar?month={today[:7]}"
+        )
+        self.assertEqual(response.status_code, 200)
+        calendar_tasks = response.get_json()["tasks"]
+        self.assertEqual(len(calendar_tasks), 1)
+        self.assertEqual(calendar_tasks[0]["title"], "Calendar task")
+
+        page = self.client.get("/calendar")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"calendarGrid", page.data)
+
+    def test_completed_at_migration_backfills_existing_task(self):
+        database_file = tempfile.NamedTemporaryFile(delete=False)
+        database_file.close()
+        migration_path = database_file.name
+
+        connection = __import__("sqlite3").connect(migration_path)
+        connection.executescript(
+            """
+            CREATE TABLE tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                deadline TEXT,
+                priority TEXT NOT NULL DEFAULT 'medium',
+                estimated_minutes INTEGER NOT NULL DEFAULT 30,
+                completed INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO tasks (
+                user_id, title, completed, updated_at
+            ) VALUES (1, 'Existing completed task', 1, '2026-12-25');
+            """
+        )
+        connection.commit()
+        connection.close()
+
+        migration_app = create_app(
+            {
+                "TESTING": True,
+                "SECRET_KEY": "migration-test",
+                "DATABASE": migration_path,
+            }
+        )
+        with migration_app.app_context():
+            row = get_db().execute(
+                "SELECT completed_at FROM tasks WHERE id = 1"
+            ).fetchone()
+        self.assertEqual(row["completed_at"], "2026-12-25")
+        os.unlink(migration_path)
+
     def test_guest_task_crud(self):
         self.client.get("/login")
         self.client.post(

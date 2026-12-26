@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS tasks (
         CHECK (priority IN ('low', 'medium', 'high')),
     estimated_minutes INTEGER NOT NULL DEFAULT 30,
     completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
+    completed_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -54,6 +55,7 @@ CREATE TABLE IF NOT EXISTS tasks (
         CHECK (priority IN ('low', 'medium', 'high')),
     estimated_minutes INTEGER NOT NULL DEFAULT 30,
     completed BOOLEAN NOT NULL DEFAULT FALSE,
+    completed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -135,7 +137,40 @@ def init_db():
     db = get_db()
     schema = POSTGRES_SCHEMA if db.is_postgres else SQLITE_SCHEMA
     db.executescript(schema)
+    ensure_completed_at(db)
     db.commit()
+
+
+def ensure_completed_at(db):
+    if db.is_postgres:
+        rows = db.execute(
+            """
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name = 'tasks'
+            """
+        ).fetchall()
+        has_completed_at = any(
+            row["column_name"] == "completed_at" for row in rows
+        )
+        if not has_completed_at:
+            db.execute(
+                "ALTER TABLE tasks ADD COLUMN completed_at TIMESTAMPTZ"
+            )
+    else:
+        rows = db.execute("PRAGMA table_info(tasks)").fetchall()
+        has_completed_at = any(row["name"] == "completed_at" for row in rows)
+        if not has_completed_at:
+            db.execute("ALTER TABLE tasks ADD COLUMN completed_at TEXT")
+
+    completed_filter = "completed = TRUE" if db.is_postgres else "completed = 1"
+    db.execute(
+        f"""
+        UPDATE tasks
+        SET completed_at = updated_at
+        WHERE {completed_filter} AND completed_at IS NULL
+        """
+    )
 
 
 IntegrityError = (sqlite3.IntegrityError, errors.UniqueViolation)

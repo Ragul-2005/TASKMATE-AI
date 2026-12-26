@@ -52,6 +52,7 @@ def _task_to_dict(row):
         "priority": row["priority"],
         "estimated_minutes": row["estimated_minutes"],
         "completed": bool(row["completed"]),
+        "completed_at": row["completed_at"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
@@ -61,7 +62,7 @@ def get_tasks_for_user(user_id):
     rows = get_db().execute(
         """
         SELECT id, title, deadline, priority, estimated_minutes,
-               completed, created_at, updated_at
+               completed, completed_at, created_at, updated_at
         FROM tasks
         WHERE user_id = ?
         ORDER BY
@@ -99,7 +100,7 @@ def get_task_by_id(task_id, user_id):
     row = get_db().execute(
         """
         SELECT id, title, deadline, priority, estimated_minutes,
-               completed, created_at, updated_at
+               completed, completed_at, created_at, updated_at
         FROM tasks
         WHERE id = ? AND user_id = ?
         """,
@@ -120,13 +121,19 @@ def update_task(task_id, user_id, fields):
     if not updates:
         return get_task_by_id(task_id, user_id)
 
-    assignments = ", ".join(f"{key} = ?" for key in updates)
+    assignments = [f"{key} = ?" for key in updates]
     values = list(updates.values())
+    if "completed" in updates:
+        if updates["completed"]:
+            assignments.append("completed_at = CURRENT_TIMESTAMP")
+        else:
+            assignments.append("completed_at = NULL")
+
     values.extend([task_id, user_id])
     cursor = get_db().execute(
         f"""
         UPDATE tasks
-        SET {assignments}, updated_at = CURRENT_TIMESTAMP
+        SET {", ".join(assignments)}, updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND user_id = ?
         """,
         values,

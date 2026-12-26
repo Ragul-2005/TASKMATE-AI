@@ -59,6 +59,8 @@ Users can:
 
 - Persistent SQLite tasks
 - Dedicated Tasks slide with Pending and Completed sections
+- Calendar view for assigned and completed tasks
+- Month navigation with date-level task details
 - Back-to-dashboard navigation
 - Dashboard preview limited to pending high-priority tasks
 - Dashboard preview capped at three tasks
@@ -71,6 +73,7 @@ Users can:
 - Intelligent overdue-task rescheduling
 - Daily available-time and planning-horizon controls
 - Preview-before-apply reschedule proposals
+- Explicit completion dates for revision history
 - Deadlines
 - Estimated minutes
 - Live completed/pending statistics
@@ -147,6 +150,7 @@ TaskMate_AI/
 │   ├── forgot_password.html
 │   ├── index.html
 │   ├── tasks.html
+│   ├── calendar.html
 │   └── task_chat.html
 ├── static/
 │   ├── css/
@@ -265,6 +269,7 @@ The tests cover:
 - Authenticated task CRUD
 - Guest task CRUD
 - Intelligent rescheduling proposal and apply
+- Calendar assigned/completed date view
 - Sarvam plan endpoint
 - Sarvam response parsing
 - Saaras transcription service and endpoint
@@ -326,6 +331,7 @@ http://localhost:5000/login
 - [x] SQLite task management
 - [x] PostgreSQL-ready production database adapter
 - [x] Intelligent overdue-task rescheduling
+- [x] Calendar assigned/completed task view
 - [x] Sarvam 105B task planning
 - [x] Contextual task chat with Sarvam 105B
 - [x] Saaras Tamil/English speech-to-text

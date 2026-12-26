@@ -232,6 +232,12 @@ def tasks_page():
     return render_template("tasks.html")
 
 
+@auth_bp.route("/calendar")
+@login_required
+def calendar_page():
+    return render_template("calendar.html")
+
+
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()

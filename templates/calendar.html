@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <title>Calendar | TASKMATE AI</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/calendar.css') }}">
+</head>
+<body>
+<main class="calendar-shell">
+    <a class="back-button" href="{{ url_for('auth.dashboard') }}"
+       aria-label="Back to dashboard">
+        <span aria-hidden="true">&larr;</span>
+        Back to dashboard
+    </a>
+
+    <header class="calendar-header">
+        <div>
+            <p class="eyebrow">YOUR TIMELINE</p>
+            <h1>Calendar</h1>
+            <p>Review assigned tasks and completed work by date.</p>
+        </div>
+        <button class="today-button" id="todayButton" type="button">
+            Today
+        </button>
+    </header>
+
+    <section class="month-panel" aria-labelledby="monthTitle">
+        <div class="month-navigation">
+            <button id="previousMonth" type="button"
+                    aria-label="Previous month">&larr;</button>
+            <h2 id="monthTitle"></h2>
+            <button id="nextMonth" type="button"
+                    aria-label="Next month">&rarr;</button>
+        </div>
+
+        <div class="weekdays" aria-hidden="true">
+            <span>Sun</span>
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <p class="calendar-status" id="calendarStatus" role="status"></p>
+    </section>
+
+    <section class="date-panel" aria-labelledby="selectedDateLabel">
+        <div class="date-heading">
+            <div>
+                <p class="eyebrow">SELECTED DATE</p>
+                <h2 id="selectedDateLabel"></h2>
+            </div>
+            <span id="dateSummary"></span>
+        </div>
+
+        <div class="date-section">
+            <h3>Assigned tasks</h3>
+            <div id="assignedList" class="date-task-list"></div>
+        </div>
+
+        <div class="date-section">
+            <h3>Completed on this date</h3>
+            <div id="completedList" class="date-task-list"></div>
+        </div>
+    </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+    <a class="nav-item" href="{{ url_for('auth.dashboard') }}">
+        <span aria-hidden="true">⌂</span>
+        Home
+    </a>
+    <a class="nav-item" href="{{ url_for('auth.tasks_page') }}">
+        <span aria-hidden="true">☷</span>
+        Tasks
+    </a>
+    <a class="nav-item active" href="{{ url_for('auth.calendar_page') }}">
+        <span aria-hidden="true">▦</span>
+        Calendar
+    </a>
+    <button class="nav-item" type="button"
+            onclick="window.location.href='/dashboard?open=ai'">
+        <span aria-hidden="true">✦</span>
+        AI
+    </button>
+    <button class="nav-item" type="button"
+            onclick="window.location.href='/dashboard?open=focus'">
+        <span aria-hidden="true">◷</span>
+        Focus
+    </button>
+</nav>
+
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+</body>
+</html>
