@@ -1,5 +1,6 @@
 import os
 import io
+from datetime import datetime
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -313,6 +314,30 @@ class AuthFlowTests(unittest.TestCase):
             )
 
         self.assertEqual(answer, "Break the task into three smaller steps.")
+
+    def test_sarvam_chat_serializes_postgres_datetime(self):
+        response = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content="Start with an outline.")
+                )
+            ]
+        )
+        client = SimpleNamespace(
+            chat=SimpleNamespace(completions=lambda **_kwargs: response)
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            answer = generate_task_chat(
+                {
+                    "title": "Prepare presentation",
+                    "created_at": datetime(2026, 12, 26, 5, 41, 15),
+                },
+                "How should I start?",
+                client=client,
+            )
+
+        self.assertEqual(answer, "Start with an outline.")
 
     def test_sarvam_service_transcribes_audio(self):
         response = SimpleNamespace(

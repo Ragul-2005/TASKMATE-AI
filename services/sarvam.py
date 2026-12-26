@@ -2,6 +2,7 @@ import json
 import os
 import re
 from datetime import date
+from datetime import datetime
 
 from sarvamai import SarvamAI
 
@@ -152,7 +153,11 @@ def generate_task_chat(task, message, history=None, client=None):
     if client is None:
         client = SarvamAI(api_subscription_key=api_key)
 
-    task_context = json.dumps(task, ensure_ascii=False)
+    json_safe_task = {
+        key: value.isoformat() if isinstance(value, datetime) else value
+        for key, value in task.items()
+    }
+    task_context = json.dumps(json_safe_task, ensure_ascii=False)
     messages = [
         {"role": "system", "content": TASK_CHAT_SYSTEM_PROMPT},
         {
