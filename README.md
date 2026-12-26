@@ -213,6 +213,29 @@ The SQLite database is created automatically.
 
 ---
 
+## 🚀 Render Deployment
+
+The repository includes a `render.yaml` Blueprint for deploying the Flask
+application to Render.
+
+1. Create a new Render Blueprint from this GitHub repository.
+2. Select `render.yaml`.
+3. Set the `SARVAM_API_KEY` environment variable in Render.
+4. Deploy the service.
+5. Verify:
+
+   ```text
+   https://<your-render-url>/api/health
+   ```
+
+The Render start command runs the application with Gunicorn.
+
+> Render's current filesystem is ephemeral. The SQLite database may reset on
+> service restarts. PostgreSQL is the next roadmap phase for durable production
+> user and task data.
+
+---
+
 ## 🧪 Testing
 
 Run the full test suite:
