@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ task.title }} | TASKMATE AI</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/task_chat.css') }}">
+</head>
+<body>
+<main class="chat-shell">
+    <header class="chat-header">
+        <a class="back-link" href="{{ url_for('auth.dashboard') }}" aria-label="Back to dashboard">
+            &larr;
+        </a>
+        <div>
+            <p class="eyebrow">TASK ASSISTANT</p>
+            <h1>{{ task.title }}</h1>
+        </div>
+    </header>
+
+    <section class="task-context" aria-label="Selected task details">
+        <div>
+            <span>Priority</span>
+            <strong>{{ task.priority|capitalize }}</strong>
+        </div>
+        <div>
+            <span>Estimate</span>
+            <strong>{{ task.estimated_minutes }} min</strong>
+        </div>
+        <div>
+            <span>Deadline</span>
+            <strong>{{ task.deadline or 'Not set' }}</strong>
+        </div>
+    </section>
+
+    <section class="chat-panel" aria-label="Task AI chat">
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <div class="message assistant">
+                <p>
+                    Ask me anything about this task. I can explain a step,
+                    give examples, suggest a simpler plan, or help in Tamil or English.
+                </p>
+            </div>
+            {% for message in chat_history %}
+                <div class="message {{ message.role }}">
+                    <p>{{ message.content }}</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <form class="chat-form" id="chatForm">
+            <input type="hidden" id="taskId" value="{{ task.id }}">
+            <label for="chatInput">Ask about this task</label>
+            <div class="voice-controls">
+                <label for="chatVoiceLanguage">Voice language</label>
+                <select id="chatVoiceLanguage">
+                    <option value="unknown">Auto-detect</option>
+                    <option value="ta-IN">Tamil</option>
+                    <option value="en-IN">English</option>
+                </select>
+                <button class="voice-button" id="chatVoiceButton"
+                        type="button">
+                    <span aria-hidden="true">●</span>
+                    Start voice input
+                </button>
+            </div>
+            <p class="voice-status" id="chatVoiceStatus" role="status"></p>
+            <div class="chat-input-row">
+                <textarea id="chatInput" maxlength="1000" rows="2"
+                          placeholder="What do you want to know?" required></textarea>
+                <button id="chatSubmit" type="submit" aria-label="Send question">
+                    Send
+                </button>
+            </div>
+            <p class="chat-error" id="chatError" role="alert"></p>
+        </form>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/task_chat.js') }}"></script>
+</body>
+</html>

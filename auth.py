@@ -226,6 +226,12 @@ def dashboard():
     )
 
 
+@auth_bp.route("/tasks")
+@login_required
+def tasks_page():
+    return render_template("tasks.html")
+
+
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()

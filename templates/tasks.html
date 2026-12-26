@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>My Tasks | TASKMATE AI</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tasks.css') }}">
+</head>
+<body>
+<main class="tasks-shell">
+    <a class="back-button" href="{{ url_for('auth.dashboard') }}"
+       aria-label="Back to dashboard">
+        <span aria-hidden="true">&larr;</span>
+        Back to dashboard
+    </a>
+
+    <header class="tasks-header">
+        <div>
+            <p class="eyebrow">MY PRODUCTIVITY</p>
+            <h1>My Tasks</h1>
+            <p>Complete your pending tasks and celebrate your progress.</p>
+        </div>
+        <button class="add-task-button" id="addTaskButton" type="button">
+            <span aria-hidden="true">+</span>
+            Add task
+        </button>
+    </header>
+
+    <section class="task-summary" aria-label="Task summary">
+        <div>
+            <span>Pending</span>
+            <strong id="pendingCount">0</strong>
+        </div>
+        <div>
+            <span>Completed</span>
+            <strong id="completedCount">0</strong>
+        </div>
+    </section>
+
+    <section class="task-section" aria-labelledby="pendingTitle">
+        <div class="section-heading">
+            <h2 id="pendingTitle">To complete</h2>
+            <span id="pendingLabel">0 tasks</span>
+        </div>
+        <div class="task-list" id="pendingList" aria-live="polite"></div>
+    </section>
+
+    <section class="task-section" aria-labelledby="completedTitle">
+        <div class="section-heading">
+            <h2 id="completedTitle">Completed</h2>
+            <span id="completedLabel">0 tasks</span>
+        </div>
+        <div class="task-list" id="completedList" aria-live="polite"></div>
+    </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+    <a class="nav-item" href="{{ url_for('auth.dashboard') }}">
+        <span aria-hidden="true">⌂</span>
+        Home
+    </a>
+    <a class="nav-item active" href="{{ url_for('auth.tasks_page') }}">
+        <span aria-hidden="true">☷</span>
+        Tasks
+    </a>
+    <button class="nav-item" type="button"
+            onclick="window.location.href='/dashboard?open=ai'">
+        <span aria-hidden="true">✦</span>
+        AI
+    </button>
+    <button class="nav-item" type="button"
+            onclick="window.location.href='/dashboard?open=focus'">
+        <span aria-hidden="true">◷</span>
+        Focus
+    </button>
+</nav>
+
+<dialog class="task-dialog" id="taskDialog" aria-labelledby="taskDialogTitle">
+    <form class="task-form" id="taskForm">
+        <button class="dialog-close" id="dialogClose"
+                type="button" aria-label="Close task editor">&times;</button>
+        <p class="eyebrow">TASK DETAILS</p>
+        <h2 id="taskDialogTitle">Add task</h2>
+        <input type="hidden" id="taskId">
+
+        <label for="taskTitle">Task title</label>
+        <input id="taskTitle" type="text" maxlength="120" required>
+
+        <div class="form-grid">
+            <div>
+                <label for="taskDeadline">Deadline</label>
+                <input id="taskDeadline" type="date">
+            </div>
+            <div>
+                <label for="taskPriority">Priority</label>
+                <select id="taskPriority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="taskEstimate">Estimated minutes</label>
+        <input id="taskEstimate" type="number" min="5" max="480" value="30" required>
+
+        <p class="form-error" id="formError" role="alert"></p>
+        <button class="save-task" type="submit">Save task</button>
+    </form>
+</dialog>
+
+<script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+</body>
+</html>

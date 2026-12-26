@@ -4,8 +4,12 @@ self.addEventListener("install", (event) => {
             cache.addAll([
                 "/static/css/auth.css",
                 "/static/css/style.css",
+                "/static/css/tasks.css",
+                "/static/css/task_chat.css",
                 "/static/js/auth.js",
                 "/static/js/app.js",
+                "/static/js/tasks.js",
+                "/static/js/task_chat.js",
                 "/static/manifest.webmanifest",
                 "/static/icons/taskmate-icon.svg",
             ])

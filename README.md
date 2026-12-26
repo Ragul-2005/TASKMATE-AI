@@ -32,6 +32,8 @@ Users can:
 - Add, edit, delete, prioritize, and complete tasks
 - Set deadlines and estimated durations
 - Generate structured task plans with **Sarvam 105B**
+- Speak goals in Tamil or English with **Saaras**
+- Ask contextual questions about any task
 - Track completed and pending work
 - Use a built-in focus timer
 - View personal details and achievements
@@ -56,9 +58,16 @@ Users can:
 ### Task Management
 
 - Persistent SQLite tasks
+- Dedicated Tasks slide with Pending and Completed sections
+- Back-to-dashboard navigation
+- Dashboard preview limited to pending high-priority tasks
+- Dashboard preview capped at three tasks
+- “See more” navigation to the full Tasks slide
+- Tasks slide arranged by High, Medium, and Low priority
 - Add, edit, and delete
 - Complete or reopen tasks
 - Low, medium, and high priorities
+- High → Medium → Low sorting across task sections
 - Deadlines
 - Estimated minutes
 - Live completed/pending statistics
@@ -72,12 +81,19 @@ Users can:
 - Estimated durations
 - Structured JSON responses
 - Generated tasks added to the dashboard
+- Saaras Tamil/English speech-to-text
+- Voice-to-text questions in contextual task chat
+- Microphone recording with auto-detect, Tamil, and English modes
+- Contextual task assistant for each broken-down task
+- Ask doubts, request examples, or get simpler explanations
+- Tamil and English conversation support
 - API key kept out of frontend code
 
 ### Dashboard & PWA
 
 - Personalized welcome
-- Today’s task overview
+- High-priority task preview
+- Dedicated Tasks slide
 - AI assistant section
 - 25-minute focus timer
 - Profile panel with personal details
@@ -110,6 +126,8 @@ TaskMate_AI/
 ├── auth.py                 # Authentication routes and session protection
 ├── ai.py                   # Sarvam AI API endpoint
 ├── tasks.py                # Task API and validation
+├── assets/
+│   └── taskmate-ai-banner.gif
 ├── database/
 │   ├── db.py               # SQLite connection and schema
 │   └── models.py           # User and task database operations
@@ -119,7 +137,9 @@ TaskMate_AI/
 │   ├── login.html
 │   ├── register.html
 │   ├── forgot_password.html
-│   └── index.html
+│   ├── index.html
+│   ├── tasks.html
+│   └── task_chat.html
 ├── static/
 │   ├── css/
 │   ├── js/
@@ -212,6 +232,11 @@ The tests cover:
 - Guest task CRUD
 - Sarvam plan endpoint
 - Sarvam response parsing
+- Saaras transcription service and endpoint
+- Contextual task chat
+- Priority ordering
+- Tasks slide rendering
+- Voice input template
 
 ---
 
@@ -261,10 +286,14 @@ http://localhost:5000/login
 
 - [x] Authentication and secure sessions
 - [x] Mobile-first dashboard
+- [x] Dedicated task slide with pending/completed sections
+- [x] High-priority dashboard preview capped at three tasks
 - [x] SQLite task management
 - [x] Sarvam 105B task planning
+- [x] Contextual task chat with Sarvam 105B
+- [x] Saaras Tamil/English speech-to-text
+- [x] Voice-to-text contextual task chat
 - [ ] Forgot-password email delivery and reset flow
-- [ ] Saaras speech recognition
 - [ ] Bulbul text-to-speech responses
 - [ ] Tamil and English voice interaction
 - [ ] Intelligent rescheduling

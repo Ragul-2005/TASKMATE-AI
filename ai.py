@@ -1,6 +1,15 @@
 import hmac
 
-from flask import Blueprint, jsonify, request, session
+from flask import (
+    Blueprint,
+    abort,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from httpx import RequestError
 from sarvamai.core.api_error import ApiError
 
@@ -8,11 +17,38 @@ from auth import csrf_token
 from services.sarvam import (
     SarvamConfigurationError,
     SarvamResponseError,
+    generate_task_chat,
     generate_task_plan,
+    transcribe_audio,
 )
+from database.models import get_task_by_id
 
 
 ai_bp = Blueprint("ai", __name__)
+
+
+def _get_task(task_id):
+    user_id = session.get("user_id")
+    if user_id:
+        return get_task_by_id(task_id, user_id)
+
+    if session.get("is_guest"):
+        for task in session.get("guest_tasks", []):
+            if str(task["id"]) == str(task_id):
+                return task
+    return None
+
+
+def _chat_history(task_id):
+    histories = session.get("ai_chat_histories", {})
+    return histories.get(str(task_id), [])
+
+
+def _save_chat_history(task_id, history):
+    histories = session.get("ai_chat_histories", {})
+    histories[str(task_id)] = history[-12:]
+    session["ai_chat_histories"] = histories
+    session.modified = True
 
 
 @ai_bp.before_request
@@ -53,3 +89,98 @@ def create_plan():
         return jsonify({"error": "Could not reach Sarvam AI."}), 502
 
     return jsonify(plan)
+
+
+@ai_bp.route("/api/ai/transcribe", methods=["POST"])
+def transcribe():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    audio = request.files.get("audio")
+    if audio is None:
+        return jsonify({"error": "Audio recording is required."}), 400
+
+    language_code = request.form.get("language_code", "unknown")
+    if language_code not in {"unknown", "ta-IN", "en-IN"}:
+        return jsonify({"error": "Choose a supported language."}), 400
+
+    audio_bytes = audio.read()
+    if not audio_bytes:
+        return jsonify({"error": "The audio recording is empty."}), 400
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        return jsonify({"error": "Audio recording is too large."}), 400
+
+    try:
+        result = transcribe_audio(audio_bytes, language_code)
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Saaras rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Saaras."}), 502
+
+    return jsonify(result)
+
+
+@ai_bp.route("/tasks/<task_id>")
+def task_chat_page(task_id):
+    if not session.get("user_id") and not session.get("is_guest"):
+        return redirect(url_for("auth.login"))
+
+    task = _get_task(task_id)
+    if task is None:
+        abort(404)
+
+    return render_template(
+        "task_chat.html",
+        task=task,
+        chat_history=_chat_history(task_id),
+        csrf_token=csrf_token(),
+    )
+
+
+@ai_bp.route("/api/ai/chat", methods=["POST"])
+def task_chat():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    task_id = payload.get("task_id")
+    message = payload.get("message", "")
+
+    if task_id is None:
+        return jsonify({"error": "Task is required."}), 400
+    if not isinstance(message, str) or not message.strip():
+        return jsonify({"error": "Enter a question."}), 400
+    message = message.strip()
+    if len(message) > 1000:
+        return jsonify({"error": "Question must be 1000 characters or fewer."}), 400
+
+    task = _get_task(task_id)
+    if task is None:
+        return jsonify({"error": "Task not found."}), 404
+
+    history = _chat_history(task_id)
+    try:
+        answer = generate_task_chat(task, message, history)
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Sarvam rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Sarvam AI."}), 502
+
+    updated_history = history + [
+        {"role": "user", "content": message},
+        {"role": "assistant", "content": answer},
+    ]
+    _save_chat_history(task_id, updated_history)
+    return jsonify({"answer": answer})

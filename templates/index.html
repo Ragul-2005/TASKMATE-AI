@@ -92,8 +92,8 @@
 
             <div class="section-heading">
                 <div>
-                    <p class="eyebrow">YOUR SCHEDULE</p>
-                    <h2>Today's Tasks</h2>
+                    <p class="eyebrow">HIGH PRIORITY</p>
+                    <h2>Tasks to focus on</h2>
                 </div>
 
                 <button class="add-btn"
@@ -101,6 +101,10 @@
             </div>
 
             <div id="taskList" aria-live="polite"></div>
+            <button class="see-more-button" type="button"
+                    onclick="window.location.href='/tasks'">
+                See more tasks <span aria-hidden="true">&rarr;</span>
+            </button>
 
         </section>
 
@@ -130,7 +134,7 @@
         </button>
 
         <button class="nav-item"
-                onclick="navigate('tasks', this)">
+                onclick="window.location.href='/tasks'">
             <span>☷</span>
             Tasks
         </button>
@@ -162,6 +166,19 @@
         </p>
 
         <label for="aiGoal">What do you want to accomplish?</label>
+        <div class="voice-controls">
+            <label for="voiceLanguage">Voice language</label>
+            <select id="voiceLanguage">
+                <option value="unknown">Auto-detect</option>
+                <option value="ta-IN">Tamil</option>
+                <option value="en-IN">English</option>
+            </select>
+            <button class="voice-button" id="voiceButton" type="button">
+                <span aria-hidden="true">●</span>
+                Start voice input
+            </button>
+        </div>
+        <p class="voice-status" id="voiceStatus" role="status"></p>
         <textarea id="aiGoal" maxlength="1500" rows="4"
                   placeholder="Example: Prepare for my project presentation this Friday"
                   required></textarea>

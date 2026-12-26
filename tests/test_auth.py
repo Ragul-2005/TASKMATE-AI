@@ -1,4 +1,5 @@
 import os
+import io
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -6,7 +7,11 @@ from unittest.mock import patch
 
 from app import create_app
 from database.db import get_db
-from services.sarvam import generate_task_plan
+from services.sarvam import (
+    generate_task_chat,
+    generate_task_plan,
+    transcribe_audio,
+)
 
 
 class AuthFlowTests(unittest.TestCase):
@@ -32,6 +37,11 @@ class AuthFlowTests(unittest.TestCase):
 
     def test_dashboard_requires_authentication(self):
         response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_tasks_page_requires_authentication(self):
+        response = self.client.get("/tasks")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.headers["Location"])
 
@@ -160,6 +170,44 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(delete_response.status_code, 200)
         self.assertEqual(self.client.get("/api/tasks").get_json(), [])
 
+    def test_task_api_orders_priorities_high_to_low(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Priority User",
+                "email": "priority@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        csrf = self._csrf()
+        for title, priority in [
+            ("Low task", "low"),
+            ("Medium task", "medium"),
+            ("High task", "high"),
+        ]:
+            response = self.client.post(
+                "/api/tasks",
+                headers={"X-CSRF-Token": csrf},
+                json={
+                    "title": title,
+                    "priority": priority,
+                    "estimated_minutes": 30,
+                },
+            )
+            self.assertEqual(response.status_code, 201)
+
+        priorities = [
+            task["priority"]
+            for task in self.client.get("/api/tasks").get_json()
+        ]
+        self.assertEqual(priorities, ["high", "medium", "low"])
+
     def test_guest_task_crud(self):
         self.client.get("/login")
         self.client.post(
@@ -235,6 +283,188 @@ class AuthFlowTests(unittest.TestCase):
 
         self.assertEqual(plan["summary"], "Test plan")
         self.assertEqual(plan["tasks"][0]["title"], "Write outline")
+
+    def test_sarvam_service_chat_response(self):
+        response = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(
+                        content="Break the task into three smaller steps."
+                    )
+                )
+            ]
+        )
+        client = SimpleNamespace(
+            chat=SimpleNamespace(completions=lambda **_kwargs: response)
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            answer = generate_task_chat(
+                {"title": "Prepare presentation"},
+                "How should I start?",
+                client=client,
+            )
+
+        self.assertEqual(answer, "Break the task into three smaller steps.")
+
+    def test_sarvam_service_transcribes_audio(self):
+        response = SimpleNamespace(
+            transcript="இன்று ஒரு வேலை செய்ய வேண்டும்",
+            language_code="ta-IN",
+        )
+        client = SimpleNamespace(
+            speech_to_text=SimpleNamespace(
+                transcribe=lambda **_kwargs: response
+            )
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            result = transcribe_audio(b"audio", "ta-IN", client=client)
+
+        self.assertEqual(result["transcript"], "இன்று ஒரு வேலை செய்ய வேண்டும்")
+        self.assertEqual(result["language_code"], "ta-IN")
+
+    def test_contextual_task_chat(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Chat User",
+                "email": "chat@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+        task = self.client.post(
+            "/api/tasks",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={"title": "Prepare presentation"},
+        ).get_json()
+
+        page = self.client.get(f"/tasks/{task['id']}")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Prepare presentation", page.data)
+        self.assertIn(b"Ask about this task", page.data)
+
+        with patch(
+            "ai.generate_task_chat",
+            return_value="Start with a clear outline.",
+        ):
+            response = self.client.post(
+                "/api/ai/chat",
+                headers={"X-CSRF-Token": self._csrf()},
+                json={
+                    "task_id": task["id"],
+                    "message": "How should I start?",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["answer"],
+            "Start with a clear outline.",
+        )
+
+    def test_task_chat_template_has_voice_input(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Voice Chat User",
+                "email": "voicechat@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+        task = self.client.post(
+            "/api/tasks",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={"title": "Voice task"},
+        ).get_json()
+
+        response = self.client.get(f"/tasks/{task['id']}")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"chatVoiceButton", response.data)
+        self.assertIn(b"chatVoiceLanguage", response.data)
+
+    def test_transcribe_endpoint(self):
+        self.client.get("/login")
+        self.client.post(
+            "/guest",
+            data={"csrf_token": self._csrf()},
+            follow_redirects=True,
+        )
+
+        with patch(
+            "ai.transcribe_audio",
+            return_value={
+                "transcript": "Prepare presentation",
+                "language_code": "en-IN",
+            },
+        ):
+            response = self.client.post(
+                "/api/ai/transcribe",
+                headers={"X-CSRF-Token": self._csrf()},
+                data={
+                    "language_code": "en-IN",
+                    "audio": (io.BytesIO(b"audio"), "recording.webm"),
+                },
+                content_type="multipart/form-data",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["transcript"],
+            "Prepare presentation",
+        )
+
+    def test_tasks_page_shows_pending_and_completed_sections(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Tasks Page User",
+                "email": "taskspage@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        response = self.client.get("/tasks")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"To complete", response.data)
+        self.assertIn(b"Completed", response.data)
+        self.assertIn(b"pendingCount", response.data)
+        self.assertIn(b"Back to dashboard", response.data)
+
+    def test_dashboard_template_has_high_priority_preview_and_see_more(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Dashboard User",
+                "email": "dashboard@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Tasks to focus on", response.data)
+        self.assertIn(b"See more tasks", response.data)
 
 
 if __name__ == "__main__":

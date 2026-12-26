@@ -4,20 +4,23 @@ let taskRequestInProgress = false;
 
 function renderTasks() {
     const list = document.getElementById("taskList");
+    const highPriorityTasks = tasks
+        .filter(task => task.priority === "high" && !task.completed)
+        .slice(0, 3);
 
-    if (!tasks.length) {
+    if (!highPriorityTasks.length) {
         list.innerHTML = `
             <div class="task-card">
                 <div class="task-info">
-                    <h3>No tasks yet</h3>
-                    <p>Add your first task to begin.</p>
+                    <h3>No high-priority tasks</h3>
+                    <p>You're clear for now. View all tasks for the full list.</p>
                 </div>
             </div>`;
         updateStats();
         return;
     }
 
-    list.innerHTML = tasks.map((task) => `
+    list.innerHTML = highPriorityTasks.map((task) => `
         <div class="task-card ${task.completed ? "completed" : ""}">
             <input type="checkbox"
                 ${task.completed ? "checked" : ""}
@@ -25,7 +28,10 @@ function renderTasks() {
                 aria-label="Mark ${escapeHTML(task.title)} complete">
 
             <div class="task-info">
-                <h3>${escapeHTML(task.title)}</h3>
+                <button class="task-open" type="button"
+                        onclick="openTaskChat('${task.id}')">
+                    ${escapeHTML(task.title)}
+                </button>
                 <div class="task-meta">
                     <span>${task.estimated_minutes} min</span>
                     <span class="priority-${task.priority}">
@@ -106,6 +112,10 @@ function updateAchievements() {
 
 function addTask() {
     openTaskDialog();
+}
+
+function openTaskChat(taskId) {
+    window.location.href = `/tasks/${encodeURIComponent(taskId)}`;
 }
 
 function editTask(taskId) {
@@ -323,12 +333,102 @@ const aiDialog = document.getElementById("aiDialog");
 const aiForm = document.getElementById("aiForm");
 const aiDialogClose = document.getElementById("aiDialogClose");
 let generatedPlan = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+
+function setVoiceStatus(message, isError = false) {
+    const status = document.getElementById("voiceStatus");
+    if (!status) return;
+    status.textContent = message;
+    status.style.color = isError ? "#ff8a9b" : "#aaa5bd";
+}
+
+async function toggleVoiceInput() {
+    const button = document.getElementById("voiceButton");
+    if (!button) return;
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        button.classList.remove("recording");
+        button.innerHTML = '<span aria-hidden="true">●</span> Processing...';
+        button.disabled = true;
+        return;
+    }
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+        setVoiceStatus("Voice input is not supported by this browser.", true);
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : "audio/webm";
+        mediaRecorder = new MediaRecorder(stream, {mimeType});
+        recordedChunks = [];
+
+        mediaRecorder.addEventListener("dataavailable", (event) => {
+            if (event.data.size > 0) recordedChunks.push(event.data);
+        });
+
+        mediaRecorder.addEventListener("stop", async () => {
+            stream.getTracks().forEach(track => track.stop());
+            const recording = new Blob(recordedChunks, {type: mimeType});
+            await sendVoiceRecording(recording);
+        });
+
+        mediaRecorder.start();
+        button.classList.add("recording");
+        button.innerHTML = '<span aria-hidden="true">■</span> Stop recording';
+        setVoiceStatus("Listening... tap stop when you finish.");
+    } catch (_error) {
+        setVoiceStatus("Microphone access was denied.", true);
+    }
+}
+
+async function sendVoiceRecording(recording) {
+    const button = document.getElementById("voiceButton");
+    const languageCode = document.getElementById("voiceLanguage").value;
+    const formData = new FormData();
+    formData.append("audio", recording, "taskmate-recording.webm");
+    formData.append("language_code", languageCode);
+
+    try {
+        const response = await fetch("/api/ai/transcribe", {
+            method: "POST",
+            headers: {
+                "X-CSRF-Token": document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content
+            },
+            body: formData
+        });
+        const body = await response.json();
+        if (!response.ok) {
+            setVoiceStatus(body.error || "Unable to transcribe audio.", true);
+            return;
+        }
+
+        document.getElementById("aiGoal").value = body.transcript;
+        setVoiceStatus("Voice converted to text.");
+    } catch (_error) {
+        setVoiceStatus("Unable to reach Saaras.", true);
+    } finally {
+        button.disabled = false;
+        button.classList.remove("recording");
+        button.innerHTML = '<span aria-hidden="true">●</span> Start voice input';
+    }
+}
 
 if (aiDialog && aiForm && aiDialogClose) {
     aiDialogClose.addEventListener("click", () => aiDialog.close());
     aiDialog.addEventListener("click", (event) => {
         if (event.target === aiDialog) aiDialog.close();
     });
+
+    document.getElementById("voiceButton")
+        .addEventListener("click", toggleVoiceInput);
 
     aiForm.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -398,5 +498,14 @@ if (aiDialog && aiForm && aiDialogClose) {
         button.disabled = false;
         button.textContent = "Add Plan to My Tasks";
         aiDialog.close();
+    });
+}
+
+const pageAction = new URLSearchParams(window.location.search).get("open");
+if (pageAction === "ai" && aiDialog) {
+    aiDialog.showModal();
+} else if (pageAction === "focus") {
+    document.querySelector(".focus-card")?.scrollIntoView({
+        behavior: "smooth"
     });
 }

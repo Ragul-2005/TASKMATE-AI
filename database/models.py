@@ -64,7 +64,16 @@ def get_tasks_for_user(user_id):
                completed, created_at, updated_at
         FROM tasks
         WHERE user_id = ?
-        ORDER BY completed ASC, deadline IS NULL, deadline ASC, created_at DESC
+        ORDER BY
+            completed ASC,
+            CASE priority
+                WHEN 'high' THEN 0
+                WHEN 'medium' THEN 1
+                ELSE 2
+            END,
+            deadline IS NULL,
+            deadline ASC,
+            created_at DESC
         """,
         (user_id,),
     ).fetchall()

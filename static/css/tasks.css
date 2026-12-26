@@ -1,0 +1,356 @@
+:root {
+    color-scheme: dark;
+    --bg: #10101c;
+    --card: #1c1b2b;
+    --primary: #8055f5;
+    --secondary: #a78bfa;
+    --text: #ffffff;
+    --muted: #aaa5bd;
+    --border: #353148;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 90% 10%, rgba(128, 85, 245, .18), transparent 35%),
+        var(--bg);
+    color: var(--text);
+    font-family: Inter, Arial, sans-serif;
+}
+
+.tasks-shell {
+    width: min(100%, 540px);
+    min-height: 100vh;
+    margin: auto;
+    padding: 28px 18px 130px;
+}
+
+.back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    margin-bottom: 22px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(28, 27, 43, .92);
+    color: #c8c1d8;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.back-button:hover {
+    border-color: var(--primary);
+    color: var(--secondary);
+}
+
+.back-button span {
+    font-size: 18px;
+}
+
+.tasks-header {
+    display: grid;
+    gap: 18px;
+}
+
+.eyebrow {
+    color: var(--secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.tasks-header h1 {
+    margin-top: 8px;
+    font-size: clamp(32px, 9vw, 42px);
+}
+
+.tasks-header > div > p:last-child {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.add-task-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), #6b42e8);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.add-task-button span {
+    font-size: 22px;
+}
+
+.task-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.task-summary div {
+    display: grid;
+    gap: 7px;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(28, 27, 43, .92);
+}
+
+.task-summary span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.task-summary strong {
+    font-size: 28px;
+}
+
+.task-section {
+    margin-top: 30px;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 13px;
+}
+
+.section-heading h2 {
+    font-size: 18px;
+}
+
+.section-heading span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.task-list {
+    display: grid;
+    gap: 10px;
+}
+
+.task-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(28, 27, 43, .94);
+}
+
+.task-card.completed {
+    opacity: .68;
+}
+
+.task-check {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+}
+
+.task-info {
+    min-width: 0;
+}
+
+.task-title {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.task-card.completed .task-title {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.task-meta span {
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: #29263d;
+    color: #bcb6cc;
+    font-size: 9px;
+}
+
+.priority-high {
+    color: #ff9cac !important;
+}
+
+.task-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.task-action {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 8px;
+    font-size: 9px;
+    cursor: pointer;
+}
+
+.task-action.delete {
+    color: #ff9cac;
+}
+
+.empty-state {
+    padding: 22px;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    justify-content: space-around;
+    transform: translateX(-50%);
+    padding: 12px 5px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: #191827;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: #9691a8;
+    font-size: 10px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.nav-item span {
+    font-size: 21px;
+}
+
+.nav-item.active {
+    color: var(--secondary);
+}
+
+.task-dialog {
+    width: min(92%, 440px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid #40384f;
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--text);
+}
+
+.task-dialog::backdrop {
+    background: rgba(8, 8, 15, .78);
+    backdrop-filter: blur(5px);
+}
+
+.task-form {
+    position: relative;
+    display: grid;
+    gap: 12px;
+    padding: 24px;
+}
+
+.task-form h2 {
+    margin-bottom: 6px;
+}
+
+.task-form label {
+    color: #c2bccf;
+    font-size: 12px;
+}
+
+.task-form input,
+.task-form select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #141320;
+    color: var(--text);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.form-grid div {
+    display: grid;
+    gap: 8px;
+}
+
+.dialog-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #242235;
+    color: var(--text);
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.form-error {
+    min-height: 16px;
+    color: #ff8a9b;
+    font-size: 11px;
+}
+
+.save-task {
+    min-height: 50px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--primary), #6b42e8);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}

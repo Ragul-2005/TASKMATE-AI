@@ -183,6 +183,23 @@ body {
     margin-top: 7px;
 }
 
+.see-more-button {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 4px;
+    border: 1px solid #39314f;
+    border-radius: 13px;
+    background: #242235;
+    color: #c8c1d8;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.see-more-button:hover {
+    border-color: #8055f5;
+    color: #a78bfa;
+}
+
 .add-btn {
     width: 42px;
     height: 42px;
@@ -219,6 +236,21 @@ body {
     font-size: 14px;
 }
 
+.task-open {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.task-open:hover {
+    color: #a78bfa;
+}
+
 .task-info p {
     color: #aaa5bd;
     font-size: 11px;
@@ -226,6 +258,11 @@ body {
 }
 
 .task-card.completed h3 {
+    text-decoration: line-through;
+    color: #858195;
+}
+
+.task-card.completed .task-open {
     text-decoration: line-through;
     color: #858195;
 }
@@ -425,6 +462,48 @@ body {
 
 .ai-form textarea:focus {
     border-color: #8055f5;
+}
+
+.voice-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.voice-controls label {
+    grid-column: 1 / -1;
+}
+
+.voice-controls select,
+.voice-button {
+    min-height: 44px;
+    border: 1px solid #39314f;
+    border-radius: 12px;
+    background: #141320;
+    color: #ffffff;
+}
+
+.voice-controls select {
+    padding: 0 10px;
+}
+
+.voice-button {
+    border-color: rgba(128, 85, 245, .55);
+    background: rgba(128, 85, 245, .12);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.voice-button.recording {
+    border-color: #ff8a9b;
+    background: rgba(255, 138, 155, .12);
+    color: #ff8a9b;
+}
+
+.voice-status {
+    min-height: 18px;
+    color: #aaa5bd;
+    font-size: 11px;
 }
 
 .ai-status {

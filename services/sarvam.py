@@ -26,6 +26,15 @@ Use estimated_minutes from 5 to 480. Use a deadline only when the user's goal
 contains an explicit date or duration; otherwise use null.
 """
 
+TASK_CHAT_SYSTEM_PROMPT = """
+You are TASKMATE AI, a personal productivity tutor.
+Help the user understand and complete the selected task.
+Use the task context supplied below. Be concise, practical, encouraging,
+and specific. Explain steps clearly. Answer in the user's language when
+they request Tamil or English. Do not invent information that is not in
+the task context.
+"""
+
 
 class SarvamConfigurationError(RuntimeError):
     pass
@@ -131,3 +140,79 @@ def generate_task_plan(goal, client=None):
         raise SarvamResponseError("Sarvam returned an empty response.")
 
     return _validate_plan(_extract_json(content))
+
+
+def generate_task_chat(task, message, history=None, client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    task_context = json.dumps(task, ensure_ascii=False)
+    messages = [
+        {"role": "system", "content": TASK_CHAT_SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": f"Selected task context: {task_context}",
+        },
+    ]
+
+    for item in history or []:
+        role = item.get("role")
+        content = item.get("content", "")
+        if role in {"user", "assistant"} and isinstance(content, str):
+            messages.append({"role": role, "content": content})
+
+    messages.append({"role": "user", "content": message})
+
+    response = client.chat.completions(
+        messages=messages,
+        model=os.environ.get("SARVAM_MODEL", "sarvam-105b"),
+        temperature=0.4,
+        reasoning_effort=None,
+        max_tokens=900,
+    )
+
+    try:
+        content = response.choices[0].message.content
+    except (AttributeError, IndexError) as error:
+        raise SarvamResponseError(
+            "Sarvam returned a malformed response."
+        ) from error
+
+    if not content or not content.strip():
+        raise SarvamResponseError("Sarvam returned an empty response.")
+
+    return content.strip()
+
+
+def transcribe_audio(audio_bytes, language_code="unknown", client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.speech_to_text.transcribe(
+        file=("taskmate-recording.webm", audio_bytes, "audio/webm"),
+        model="saaras:v4",
+        mode="transcribe",
+        language_code=language_code,
+        input_audio_codec="webm",
+    )
+
+    transcript = getattr(response, "transcript", "")
+    if not isinstance(transcript, str) or not transcript.strip():
+        raise SarvamResponseError("Saaras returned an empty transcript.")
+
+    return {
+        "transcript": transcript.strip(),
+        "language_code": getattr(response, "language_code", None),
+    }
