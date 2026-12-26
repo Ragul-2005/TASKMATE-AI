@@ -90,6 +90,7 @@ Users can:
 - Saaras Tamil/English speech-to-text
 - Voice-to-text questions in contextual task chat
 - Automatic Bulbul Tamil/English spoken responses
+- General-purpose AI chat from the bottom AI icon
 - Microphone recording with auto-detect, Tamil, and English modes
 - Contextual task assistant for each broken-down task
 - Ask doubts, request examples, or get simpler explanations
@@ -334,6 +335,7 @@ http://localhost:5000/login
 - [x] Calendar assigned/completed task view
 - [x] Sarvam 105B task planning
 - [x] Contextual task chat with Sarvam 105B
+- [x] General-purpose AI chat
 - [x] Saaras Tamil/English speech-to-text
 - [x] Voice-to-text contextual task chat
 - [x] Automatic Bulbul text-to-speech responses

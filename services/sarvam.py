@@ -36,6 +36,13 @@ they request Tamil or English. Do not invent information that is not in
 the task context.
 """
 
+GENERAL_CHAT_SYSTEM_PROMPT = """
+You are TASKMATE AI, a helpful general-purpose assistant.
+Answer clearly, accurately, and concisely. If a request needs current,
+local, or private information that you do not have, say so and offer a
+safe next step. Keep answers practical and friendly.
+"""
+
 
 class SarvamConfigurationError(RuntimeError):
     pass
@@ -180,6 +187,45 @@ def generate_task_chat(task, message, history=None, client=None):
         temperature=0.4,
         reasoning_effort=None,
         max_tokens=900,
+    )
+
+    try:
+        content = response.choices[0].message.content
+    except (AttributeError, IndexError) as error:
+        raise SarvamResponseError(
+            "Sarvam returned a malformed response."
+        ) from error
+
+    if not content or not content.strip():
+        raise SarvamResponseError("Sarvam returned an empty response.")
+
+    return content.strip()
+
+
+def generate_general_chat(message, history=None, client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    messages = [{"role": "system", "content": GENERAL_CHAT_SYSTEM_PROMPT}]
+    for item in history or []:
+        role = item.get("role")
+        content = item.get("content", "")
+        if role in {"user", "assistant"} and isinstance(content, str):
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": message})
+
+    response = client.chat.completions(
+        messages=messages,
+        model=os.environ.get("SARVAM_MODEL", "sarvam-105b"),
+        temperature=0.5,
+        reasoning_effort=None,
+        max_tokens=1200,
     )
 
     try:

@@ -20,6 +20,7 @@ from services.sarvam import (
     SarvamResponseError,
     generate_task_chat,
     generate_task_plan,
+    generate_general_chat,
     synthesize_speech,
     transcribe_audio,
 )
@@ -50,6 +51,15 @@ def _save_chat_history(task_id, history):
     histories = session.get("ai_chat_histories", {})
     histories[str(task_id)] = history[-12:]
     session["ai_chat_histories"] = histories
+    session.modified = True
+
+
+def _general_chat_history():
+    return session.get("general_chat_history", [])
+
+
+def _save_general_chat_history(history):
+    session["general_chat_history"] = history[-20:]
     session.modified = True
 
 
@@ -91,6 +101,53 @@ def create_plan():
         return jsonify({"error": "Could not reach Sarvam AI."}), 502
 
     return jsonify(plan)
+
+
+@ai_bp.route("/ai")
+def general_chat_page():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return redirect(url_for("auth.login"))
+
+    return render_template(
+        "general_chat.html",
+        chat_history=_general_chat_history(),
+        csrf_token=csrf_token(),
+    )
+
+
+@ai_bp.route("/api/ai/general", methods=["POST"])
+def general_chat():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    message = payload.get("message", "")
+    if not isinstance(message, str) or not message.strip():
+        return jsonify({"error": "Enter a question."}), 400
+    message = message.strip()
+    if len(message) > 1500:
+        return jsonify({"error": "Question must be 1500 characters or fewer."}), 400
+
+    history = _general_chat_history()
+    try:
+        answer = generate_general_chat(message, history)
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Sarvam rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Sarvam AI."}), 502
+
+    updated_history = history + [
+        {"role": "user", "content": message},
+        {"role": "assistant", "content": answer},
+    ]
+    _save_general_chat_history(updated_history)
+    return jsonify({"answer": answer})
 
 
 @ai_bp.route("/api/ai/transcribe", methods=["POST"])

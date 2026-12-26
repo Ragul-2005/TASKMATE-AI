@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#10101C">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>AI Assistant | TASKMATE AI</title>
+    <link rel="manifest"
+          href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/task_chat.css') }}">
+</head>
+<body>
+<main class="chat-shell">
+    <header class="chat-header">
+        <a class="back-link" href="{{ url_for('auth.dashboard') }}"
+           aria-label="Back to dashboard">&larr;</a>
+        <div>
+            <p class="eyebrow">GENERAL AI ASSISTANT</p>
+            <h1>Ask TASKMATE AI</h1>
+        </div>
+    </header>
+
+    <section class="chat-panel" aria-label="General AI chat">
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <div class="message assistant">
+                <p>
+                    Ask me a normal question, explain a topic, brainstorm an idea,
+                    or get help with anything you want to understand.
+                </p>
+            </div>
+            {% for message in chat_history %}
+                <div class="message {{ message.role }}">
+                    <p>{{ message.content }}</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <form class="chat-form" id="generalChatForm">
+            <label for="generalChatInput">Ask anything</label>
+            <div class="chat-input-row">
+                <textarea id="generalChatInput" maxlength="1500" rows="2"
+                          placeholder="Type your question..." required></textarea>
+                <button id="generalChatSubmit" type="submit"
+                        aria-label="Send question">Send</button>
+            </div>
+            <p class="chat-error" id="generalChatError" role="alert"></p>
+        </form>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/general_chat.js') }}"></script>
+</body>
+</html>

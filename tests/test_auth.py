@@ -12,6 +12,7 @@ from database.db import normalize_database_url
 from services.sarvam import (
     generate_task_chat,
     generate_task_plan,
+    generate_general_chat,
     synthesize_speech,
     transcribe_audio,
 )
@@ -524,6 +525,26 @@ class AuthFlowTests(unittest.TestCase):
 
         self.assertEqual(answer, "Break the task into three smaller steps.")
 
+    def test_sarvam_general_chat_response(self):
+        response = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content="A normal answer.")
+                )
+            ]
+        )
+        client = SimpleNamespace(
+            chat=SimpleNamespace(completions=lambda **_kwargs: response)
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            answer = generate_general_chat(
+                "Explain photosynthesis.",
+                client=client,
+            )
+
+        self.assertEqual(answer, "A normal answer.")
+
     def test_sarvam_chat_serializes_postgres_datetime(self):
         response = SimpleNamespace(
             choices=[
@@ -630,6 +651,41 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(
             response.get_json()["answer"],
             "Start with a clear outline.",
+        )
+
+    def test_general_ai_chat_page_and_endpoint(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "General AI User",
+                "email": "generalai@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        page = self.client.get("/ai")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"GENERAL AI ASSISTANT", page.data)
+
+        with patch(
+            "ai.generate_general_chat",
+            return_value="Here is a normal answer.",
+        ):
+            response = self.client.post(
+                "/api/ai/general",
+                headers={"X-CSRF-Token": self._csrf()},
+                json={"message": "Explain gravity."},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["answer"],
+            "Here is a normal answer.",
         )
 
     def test_task_chat_template_has_voice_input(self):

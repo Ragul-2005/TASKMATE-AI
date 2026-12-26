@@ -12,6 +12,7 @@ self.addEventListener("install", (event) => {
                 "/static/js/tasks.js",
                 "/static/js/calendar.js",
                 "/static/js/task_chat.js",
+                "/static/js/general_chat.js",
                 "/static/manifest.webmanifest",
                 "/static/icons/taskmate-icon.svg",
             ])
