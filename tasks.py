@@ -11,6 +11,7 @@ from database.models import (
     get_tasks_for_user,
     update_task,
 )
+from services.rescheduling import build_reschedule_plan
 
 
 tasks_bp = Blueprint("tasks", __name__)
@@ -93,6 +94,46 @@ def _validate_payload(payload, partial=False):
     return fields, errors
 
 
+def _validate_reschedule_payload(payload):
+    errors = {}
+    try:
+        available_minutes = int(payload.get("available_minutes_per_day", 120))
+    except (TypeError, ValueError):
+        available_minutes = 0
+    if available_minutes < 30 or available_minutes > 720:
+        errors["available_minutes_per_day"] = (
+            "Available time must be between 30 and 720 minutes."
+        )
+
+    try:
+        horizon_days = int(payload.get("horizon_days", 7))
+    except (TypeError, ValueError):
+        horizon_days = 0
+    if horizon_days < 1 or horizon_days > 14:
+        errors["horizon_days"] = "Horizon must be between 1 and 14 days."
+
+    return available_minutes, horizon_days, errors
+
+
+def _task_list_for_session(user_id):
+    if user_id:
+        return get_tasks_for_user(user_id)
+    return _guest_tasks()
+
+
+def _reschedule_plan_for_session(user_id, payload):
+    available_minutes, horizon_days, errors = _validate_reschedule_payload(payload)
+    if errors:
+        return None, errors
+
+    plan = build_reschedule_plan(
+        _task_list_for_session(user_id),
+        available_minutes,
+        horizon_days,
+    )
+    return plan, errors
+
+
 def _guest_task_response(task_id):
     for task in _guest_tasks():
         if task["id"] == task_id:
@@ -138,6 +179,56 @@ def task_collection():
         _save_guest_tasks(guest_tasks)
 
     return jsonify(task), 201
+
+
+@tasks_bp.route("/api/tasks/reschedule/proposal", methods=["POST"])
+def reschedule_proposal():
+    user_id = _authenticated_user_id()
+    if not user_id and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    plan, errors = _reschedule_plan_for_session(user_id, payload)
+    if errors:
+        return jsonify({"error": "Invalid reschedule.", "fields": errors}), 400
+    return jsonify(plan)
+
+
+@tasks_bp.route("/api/tasks/reschedule/apply", methods=["POST"])
+def apply_reschedule():
+    user_id = _authenticated_user_id()
+    if not user_id and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    plan, errors = _reschedule_plan_for_session(user_id, payload)
+    if errors:
+        return jsonify({"error": "Invalid reschedule.", "fields": errors}), 400
+
+    updated = 0
+    for proposal in plan["proposals"]:
+        suggested_deadline = proposal["suggested_deadline"]
+        if user_id:
+            task = update_task(
+                proposal["id"],
+                user_id,
+                {"deadline": suggested_deadline},
+            )
+            if task is not None:
+                updated += 1
+        else:
+            guest_tasks = _guest_tasks()
+            for index, task in enumerate(guest_tasks):
+                if str(task["id"]) == str(proposal["id"]):
+                    guest_tasks[index] = {
+                        **task,
+                        "deadline": suggested_deadline,
+                    }
+                    updated += 1
+                    break
+            _save_guest_tasks(guest_tasks)
+
+    return jsonify({"updated": updated, "plan": plan})
 
 
 @tasks_bp.route("/api/tasks/<task_id>", methods=["PATCH", "DELETE"])

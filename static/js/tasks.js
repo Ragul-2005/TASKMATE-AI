@@ -23,9 +23,17 @@ function formatDeadline(value) {
     });
 }
 
+function isOverdue(task) {
+    if (!task.deadline || task.completed) return false;
+    const deadline = new Date(`${task.deadline}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return deadline < today;
+}
+
 function taskCard(task) {
     return `
-        <article class="task-card ${task.completed ? "completed" : ""}">
+        <article class="task-card ${task.completed ? "completed" : ""} ${isOverdue(task) ? "overdue" : ""}">
             <input class="task-check" type="checkbox"
                    ${task.completed ? "checked" : ""}
                    onchange="toggleTask('${task.id}')"
@@ -41,6 +49,7 @@ function taskCard(task) {
                         ${escapeHTML(task.priority)} priority
                     </span>
                     ${task.deadline ? `<span>Due ${escapeHTML(formatDeadline(task.deadline))}</span>` : ""}
+                    ${isOverdue(task) ? '<span class="overdue-badge">Overdue</span>' : ""}
                 </div>
             </div>
             <div class="task-actions">
@@ -89,6 +98,42 @@ function request(url, options = {}) {
             ...(options.headers || {})
         }
     });
+}
+
+const rescheduleDialog = document.getElementById("rescheduleDialog");
+const rescheduleForm = document.getElementById("rescheduleForm");
+let latestReschedulePlan = null;
+
+function rescheduleInputs() {
+    return {
+        available_minutes_per_day:
+            Number(document.getElementById("availableMinutes").value),
+        horizon_days: Number(document.getElementById("horizonDays").value)
+    };
+}
+
+function renderReschedulePlan(plan) {
+    latestReschedulePlan = plan;
+    document.getElementById("rescheduleSummary").textContent = plan.summary;
+    document.getElementById("rescheduleProposals").innerHTML =
+        plan.proposals.map(proposal => `
+            <article class="reschedule-proposal">
+                <h4>${escapeHTML(proposal.title)}</h4>
+                <p>
+                    ${escapeHTML(proposal.priority)} priority ·
+                    ${proposal.estimated_minutes} min ·
+                    Suggested deadline ${escapeHTML(formatDeadline(proposal.suggested_deadline))}
+                </p>
+            </article>
+        `).join("");
+
+    const unscheduled = document.getElementById("rescheduleUnscheduled");
+    unscheduled.textContent = plan.unscheduled.length
+        ? `${plan.unscheduled.length} task(s) cannot fit in this horizon.`
+        : "";
+    document.getElementById("applyReschedule").disabled =
+        plan.proposals.length === 0;
+    document.getElementById("rescheduleResult").hidden = false;
 }
 
 async function loadTasks() {
@@ -147,6 +192,45 @@ async function deleteTask(taskId) {
 }
 
 document.getElementById("addTaskButton").addEventListener("click", () => openDialog());
+document.getElementById("rescheduleButton")
+    .addEventListener("click", () => rescheduleDialog.showModal());
+document.getElementById("rescheduleClose")
+    .addEventListener("click", () => rescheduleDialog.close());
+rescheduleDialog.addEventListener("click", (event) => {
+    if (event.target === rescheduleDialog) rescheduleDialog.close();
+});
+
+rescheduleForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const error = document.getElementById("rescheduleError");
+    error.textContent = "";
+    const response = await request("/api/tasks/reschedule/proposal", {
+        method: "POST",
+        body: JSON.stringify(rescheduleInputs())
+    });
+    const body = await response.json();
+    if (!response.ok) {
+        error.textContent = body.error || "Unable to create proposal.";
+        return;
+    }
+    renderReschedulePlan(body);
+});
+
+document.getElementById("applyReschedule")
+    .addEventListener("click", async () => {
+        if (!latestReschedulePlan) return;
+        const response = await request("/api/tasks/reschedule/apply", {
+            method: "POST",
+            body: JSON.stringify(rescheduleInputs())
+        });
+        if (!response.ok) {
+            document.getElementById("rescheduleError").textContent =
+                "Unable to apply reschedule.";
+            return;
+        }
+        await loadTasks();
+        rescheduleDialog.close();
+    });
 document.getElementById("dialogClose").addEventListener("click", () => taskDialog.close());
 taskDialog.addEventListener("click", (event) => {
     if (event.target === taskDialog) taskDialog.close();

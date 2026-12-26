@@ -24,10 +24,17 @@
             <h1>My Tasks</h1>
             <p>Complete your pending tasks and celebrate your progress.</p>
         </div>
-        <button class="add-task-button" id="addTaskButton" type="button">
-            <span aria-hidden="true">+</span>
-            Add task
-        </button>
+        <div class="header-actions">
+            <button class="reschedule-button" id="rescheduleButton"
+                    type="button">
+                <span aria-hidden="true">↻</span>
+                Reschedule overdue
+            </button>
+            <button class="add-task-button" id="addTaskButton" type="button">
+                <span aria-hidden="true">+</span>
+                Add task
+            </button>
+        </div>
     </header>
 
     <section class="task-summary" aria-label="Task summary">
@@ -110,6 +117,48 @@
 
         <p class="form-error" id="formError" role="alert"></p>
         <button class="save-task" type="submit">Save task</button>
+    </form>
+</dialog>
+
+<dialog class="reschedule-dialog" id="rescheduleDialog"
+        aria-labelledby="rescheduleTitle">
+    <form class="reschedule-form" id="rescheduleForm">
+        <button class="dialog-close" id="rescheduleClose"
+                type="button" aria-label="Close reschedule">&times;</button>
+        <p class="eyebrow">SMART RESCHEDULING</p>
+        <h2 id="rescheduleTitle">Plan overdue tasks</h2>
+        <p class="reschedule-description">
+            TASKMATE will place overdue tasks by priority and available time.
+            Nothing changes until you apply the proposal.
+        </p>
+
+        <div class="form-grid">
+            <div>
+                <label for="availableMinutes">Minutes per day</label>
+                <input id="availableMinutes" type="number"
+                       min="30" max="720" value="120" required>
+            </div>
+            <div>
+                <label for="horizonDays">Planning horizon</label>
+                <input id="horizonDays" type="number"
+                       min="1" max="14" value="7" required>
+            </div>
+        </div>
+
+        <p class="form-error" id="rescheduleError" role="alert"></p>
+        <button class="preview-reschedule" type="submit">
+            Preview reschedule
+        </button>
+
+        <section class="reschedule-result" id="rescheduleResult" hidden>
+            <p class="reschedule-summary" id="rescheduleSummary"></p>
+            <div id="rescheduleProposals"></div>
+            <p class="reschedule-unscheduled" id="rescheduleUnscheduled"></p>
+            <button class="apply-reschedule" id="applyReschedule"
+                    type="button">
+                Apply proposal
+            </button>
+        </section>
     </form>
 </dialog>
 

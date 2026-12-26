@@ -68,6 +68,9 @@ Users can:
 - Complete or reopen tasks
 - Low, medium, and high priorities
 - High → Medium → Low sorting across task sections
+- Intelligent overdue-task rescheduling
+- Daily available-time and planning-horizon controls
+- Preview-before-apply reschedule proposals
 - Deadlines
 - Estimated minutes
 - Live completed/pending statistics
@@ -130,13 +133,14 @@ TaskMate_AI/
 ├── auth.py                 # Authentication routes and session protection
 ├── ai.py                   # Sarvam AI API endpoint
 ├── tasks.py                # Task API and validation
+├── services/
+│   ├── rescheduling.py     # Deadline and capacity scheduling
+│   └── sarvam.py           # Sarvam SDK integration
 ├── assets/
 │   └── taskmate-ai-banner.gif
 ├── database/
 │   ├── db.py               # SQLite connection and schema
 │   └── models.py           # User and task database operations
-├── services/
-│   └── sarvam.py           # Sarvam SDK integration
 ├── templates/
 │   ├── login.html
 │   ├── register.html
@@ -238,9 +242,8 @@ application to Render.
 
 The Render start command runs the application with Gunicorn.
 
-> Render's current filesystem is ephemeral. The SQLite database may reset on
-> service restarts. PostgreSQL is the next roadmap phase for durable production
-> user and task data.
+> Render uses the linked PostgreSQL database for durable production user and
+> task data. SQLite remains available for local development and tests.
 
 ---
 
@@ -261,6 +264,7 @@ The tests cover:
 - Guest access
 - Authenticated task CRUD
 - Guest task CRUD
+- Intelligent rescheduling proposal and apply
 - Sarvam plan endpoint
 - Sarvam response parsing
 - Saaras transcription service and endpoint
@@ -321,6 +325,7 @@ http://localhost:5000/login
 - [x] High-priority dashboard preview capped at three tasks
 - [x] SQLite task management
 - [x] PostgreSQL-ready production database adapter
+- [x] Intelligent overdue-task rescheduling
 - [x] Sarvam 105B task planning
 - [x] Contextual task chat with Sarvam 105B
 - [x] Saaras Tamil/English speech-to-text
@@ -328,7 +333,6 @@ http://localhost:5000/login
 - [x] Automatic Bulbul text-to-speech responses
 - [ ] Forgot-password email delivery and reset flow
 - [ ] Tamil and English voice interaction
-- [ ] Intelligent rescheduling
 - [ ] Offline task synchronization
 - [x] Render deployment configuration
 

@@ -1,6 +1,6 @@
 import os
 import io
-from datetime import datetime
+from datetime import date, datetime
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -15,6 +15,7 @@ from services.sarvam import (
     synthesize_speech,
     transcribe_audio,
 )
+from services.rescheduling import build_reschedule_plan
 
 
 class AuthFlowTests(unittest.TestCase):
@@ -216,6 +217,125 @@ class AuthFlowTests(unittest.TestCase):
             for task in self.client.get("/api/tasks").get_json()
         ]
         self.assertEqual(priorities, ["high", "medium", "low"])
+
+    def test_reschedule_plan_prioritizes_and_uses_daily_capacity(self):
+        plan = build_reschedule_plan(
+            [
+                {
+                    "id": 1,
+                    "title": "Medium task",
+                    "deadline": "2000-01-01",
+                    "priority": "medium",
+                    "estimated_minutes": 45,
+                    "completed": False,
+                },
+                {
+                    "id": 2,
+                    "title": "High task",
+                    "deadline": "2000-01-02",
+                    "priority": "high",
+                    "estimated_minutes": 30,
+                    "completed": False,
+                },
+            ],
+            available_minutes_per_day=60,
+            horizon_days=2,
+            today=date(2026, 12, 26),
+        )
+
+        self.assertEqual(
+            [proposal["title"] for proposal in plan["proposals"]],
+            ["High task", "Medium task"],
+        )
+        self.assertEqual(
+            plan["proposals"][1]["suggested_deadline"],
+            "2026-12-27",
+        )
+
+    def test_reschedule_plan_does_not_consume_capacity_when_unscheduled(self):
+        plan = build_reschedule_plan(
+            [
+                {
+                    "id": 1,
+                    "title": "Too large",
+                    "deadline": "2000-01-01",
+                    "priority": "high",
+                    "estimated_minutes": 300,
+                    "completed": False,
+                },
+                {
+                    "id": 2,
+                    "title": "Fits",
+                    "deadline": "2000-01-02",
+                    "priority": "medium",
+                    "estimated_minutes": 30,
+                    "completed": False,
+                },
+            ],
+            available_minutes_per_day=60,
+            horizon_days=2,
+            today=date(2026, 12, 26),
+        )
+
+        self.assertEqual(
+            [proposal["title"] for proposal in plan["proposals"]],
+            ["Fits"],
+        )
+        self.assertEqual(plan["unscheduled"][0]["title"], "Too large")
+
+    def test_reschedule_proposal_and_apply(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Reschedule User",
+                "email": "reschedule@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+        task = self.client.post(
+            "/api/tasks",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={
+                "title": "Overdue task",
+                "deadline": "2000-01-01",
+                "priority": "high",
+                "estimated_minutes": 30,
+            },
+        ).get_json()
+
+        proposal = self.client.post(
+            "/api/tasks/reschedule/proposal",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={
+                "available_minutes_per_day": 60,
+                "horizon_days": 7,
+            },
+        )
+        self.assertEqual(proposal.status_code, 200)
+        self.assertEqual(len(proposal.get_json()["proposals"]), 1)
+
+        applied = self.client.post(
+            "/api/tasks/reschedule/apply",
+            headers={"X-CSRF-Token": self._csrf()},
+            json={
+                "available_minutes_per_day": 60,
+                "horizon_days": 7,
+            },
+        )
+        self.assertEqual(applied.status_code, 200)
+        self.assertEqual(applied.get_json()["updated"], 1)
+
+        updated_task = next(
+            item
+            for item in self.client.get("/api/tasks").get_json()
+            if item["id"] == task["id"]
+        )
+        self.assertNotEqual(updated_task["deadline"], "2000-01-01")
 
     def test_guest_task_crud(self):
         self.client.get("/login")
@@ -527,6 +647,7 @@ class AuthFlowTests(unittest.TestCase):
         self.assertIn(b"Completed", response.data)
         self.assertIn(b"pendingCount", response.data)
         self.assertIn(b"Back to dashboard", response.data)
+        self.assertIn(b"rescheduleButton", response.data)
 
     def test_dashboard_template_has_high_priority_preview_and_see_more(self):
         self.client.get("/register")

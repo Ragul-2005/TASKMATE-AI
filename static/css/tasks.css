@@ -61,6 +61,12 @@ body {
     gap: 18px;
 }
 
+.header-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
 .eyebrow {
     color: var(--secondary);
     font-size: 10px;
@@ -90,6 +96,20 @@ body {
     border-radius: 14px;
     background: linear-gradient(135deg, var(--primary), #6b42e8);
     color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.reschedule-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 1px solid rgba(167, 139, 250, .45);
+    border-radius: 14px;
+    background: rgba(128, 85, 245, .12);
+    color: #d8cdfb;
     font-weight: 700;
     cursor: pointer;
 }
@@ -163,6 +183,10 @@ body {
     opacity: .68;
 }
 
+.task-card.overdue {
+    border-color: rgba(255, 138, 155, .45);
+}
+
 .task-check {
     width: 20px;
     height: 20px;
@@ -203,6 +227,10 @@ body {
     background: #29263d;
     color: #bcb6cc;
     font-size: 9px;
+}
+
+.overdue-badge {
+    color: #ff9cac !important;
 }
 
 .priority-high {
@@ -282,6 +310,22 @@ body {
     color: var(--text);
 }
 
+.reschedule-dialog {
+    width: min(92%, 440px);
+    max-height: 90vh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #40384f;
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--text);
+}
+
+.reschedule-dialog::backdrop {
+    background: rgba(8, 8, 15, .78);
+    backdrop-filter: blur(5px);
+}
+
 .task-dialog::backdrop {
     background: rgba(8, 8, 15, .78);
     backdrop-filter: blur(5px);
@@ -292,6 +336,76 @@ body {
     display: grid;
     gap: 12px;
     padding: 24px;
+}
+
+.reschedule-form {
+    position: relative;
+    display: grid;
+    gap: 12px;
+    padding: 24px;
+}
+
+.reschedule-description {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.reschedule-form label {
+    color: #c2bccf;
+    font-size: 12px;
+}
+
+.reschedule-form input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #141320;
+    color: var(--text);
+}
+
+.preview-reschedule,
+.apply-reschedule {
+    min-height: 50px;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--primary), #6b42e8);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.reschedule-result {
+    display: grid;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.reschedule-summary,
+.reschedule-unscheduled {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.reschedule-proposal {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #242235;
+}
+
+.reschedule-proposal h4 {
+    font-size: 12px;
+}
+
+.reschedule-proposal p {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.4;
 }
 
 .task-form h2 {
