@@ -232,6 +232,41 @@ body {
     font-size: 11px;
 }
 
+.speech-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.speech-controls label {
+    grid-column: 1 / -1;
+}
+
+.speech-controls select,
+.speech-button {
+    min-height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #10101c;
+    color: var(--text);
+}
+
+.speech-controls select {
+    padding: 0 10px;
+}
+
+.speech-button {
+    border-color: rgba(128, 85, 245, .55);
+    background: rgba(128, 85, 245, .12);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.speech-button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
 @media (max-width: 390px) {
     .chat-shell {
         padding: 16px 12px 24px;

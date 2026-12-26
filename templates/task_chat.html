@@ -76,6 +76,18 @@
                 </button>
             </div>
             <p class="chat-error" id="chatError" role="alert"></p>
+            <div class="speech-controls">
+                <label for="chatSpeechLanguage">Response language</label>
+                <select id="chatSpeechLanguage">
+                    <option value="en-IN">English</option>
+                    <option value="ta-IN">Tamil</option>
+                </select>
+                <button class="speech-button" id="chatSpeechButton"
+                        type="button" disabled>
+                    <span aria-hidden="true">🔊</span>
+                    Speak latest answer
+                </button>
+            </div>
         </form>
     </section>
 </main>

@@ -1,8 +1,8 @@
+import base64
 import json
 import os
 import re
-from datetime import date
-from datetime import datetime
+from datetime import date, datetime
 
 from sarvamai import SarvamAI
 
@@ -221,3 +221,44 @@ def transcribe_audio(audio_bytes, language_code="unknown", client=None):
         "transcript": transcript.strip(),
         "language_code": getattr(response, "language_code", None),
     }
+
+
+def synthesize_speech(text, language_code="en-IN", client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if language_code not in {"en-IN", "ta-IN"}:
+        raise SarvamResponseError("Choose English or Tamil speech.")
+    if not isinstance(text, str) or not text.strip():
+        raise SarvamResponseError("Speech text is required.")
+    if len(text) > 2500:
+        raise SarvamResponseError("Speech text must be 2500 characters or fewer.")
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.text_to_speech.convert(
+        text=text.strip(),
+        language_code=language_code,
+        model="bulbul:v3",
+        speaker="shubh",
+        output_audio_codec="wav",
+        enable_preprocessing=True,
+    )
+
+    audios = getattr(response, "audios", [])
+    if not audios:
+        raise SarvamResponseError("Bulbul returned empty audio.")
+
+    try:
+        audio_bytes = base64.b64decode(audios[0], validate=True)
+    except (ValueError, TypeError) as error:
+        raise SarvamResponseError("Bulbul returned invalid audio.") from error
+
+    if not audio_bytes:
+        raise SarvamResponseError("Bulbul returned empty audio.")
+
+    return audio_bytes

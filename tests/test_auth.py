@@ -12,6 +12,7 @@ from database.db import normalize_database_url
 from services.sarvam import (
     generate_task_chat,
     generate_task_plan,
+    synthesize_speech,
     transcribe_audio,
 )
 
@@ -356,6 +357,29 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(result["transcript"], "இன்று ஒரு வேலை செய்ய வேண்டும்")
         self.assertEqual(result["language_code"], "ta-IN")
 
+    def test_sarvam_service_synthesizes_speech(self):
+        response = SimpleNamespace(
+            audios=["UklGRiQAAA..."]
+        )
+        client = SimpleNamespace(
+            text_to_speech=SimpleNamespace(
+                convert=lambda **_kwargs: response
+            )
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            with patch(
+                "services.sarvam.base64.b64decode",
+                return_value=b"RIFFaudio",
+            ):
+                audio = synthesize_speech(
+                    "Start with an outline.",
+                    "en-IN",
+                    client=client,
+                )
+
+        self.assertEqual(audio, b"RIFFaudio")
+
     def test_contextual_task_chat(self):
         self.client.get("/register")
         self.client.post(
@@ -455,6 +479,31 @@ class AuthFlowTests(unittest.TestCase):
             response.get_json()["transcript"],
             "Prepare presentation",
         )
+
+    def test_speak_endpoint(self):
+        self.client.get("/login")
+        self.client.post(
+            "/guest",
+            data={"csrf_token": self._csrf()},
+            follow_redirects=True,
+        )
+
+        with patch(
+            "ai.synthesize_speech",
+            return_value=b"RIFFaudio",
+        ):
+            response = self.client.post(
+                "/api/ai/speak",
+                headers={"X-CSRF-Token": self._csrf()},
+                json={
+                    "text": "Start with an outline.",
+                    "language_code": "en-IN",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "audio/wav")
+        self.assertEqual(response.data, b"RIFFaudio")
 
     def test_tasks_page_shows_pending_and_completed_sections(self):
         self.client.get("/register")

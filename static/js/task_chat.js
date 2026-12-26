@@ -6,6 +6,9 @@ const chatSubmit = document.getElementById("chatSubmit");
 const taskId = document.getElementById("taskId").value;
 const chatVoiceButton = document.getElementById("chatVoiceButton");
 const chatVoiceStatus = document.getElementById("chatVoiceStatus");
+const chatSpeechButton = document.getElementById("chatSpeechButton");
+const chatSpeechLanguage = document.getElementById("chatSpeechLanguage");
+let latestAssistantAnswer = "";
 let chatMediaRecorder = null;
 let chatRecordedChunks = [];
 
@@ -147,10 +150,53 @@ chatForm.addEventListener("submit", async (event) => {
             return;
         }
         appendMessage("assistant", body.answer);
+        latestAssistantAnswer = body.answer;
+        chatSpeechButton.disabled = false;
     } catch (_error) {
         chatError.textContent = "Unable to reach TASKMATE AI.";
     } finally {
         chatSubmit.disabled = false;
         chatSubmit.textContent = "Send";
+    }
+});
+
+chatSpeechButton.addEventListener("click", async () => {
+    if (!latestAssistantAnswer) return;
+
+    chatSpeechButton.disabled = true;
+    chatSpeechButton.textContent = "Generating speech...";
+
+    try {
+        const response = await fetch("/api/ai/speak", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content
+            },
+            body: JSON.stringify({
+                text: latestAssistantAnswer,
+                language_code: chatSpeechLanguage.value
+            })
+        });
+
+        if (!response.ok) {
+            const body = await response.json();
+            chatError.textContent = body.error || "Unable to generate speech.";
+            return;
+        }
+
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        audio.addEventListener("ended", () => URL.revokeObjectURL(audioUrl));
+        await audio.play();
+    } catch (_error) {
+        chatError.textContent = "Unable to play spoken response.";
+    } finally {
+        chatSpeechButton.disabled = false;
+        chatSpeechButton.innerHTML =
+            '<span aria-hidden="true">🔊</span> Speak latest answer';
     }
 });

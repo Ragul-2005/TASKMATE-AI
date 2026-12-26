@@ -4,6 +4,7 @@ from flask import (
     Blueprint,
     abort,
     jsonify,
+    Response,
     redirect,
     render_template,
     request,
@@ -19,6 +20,7 @@ from services.sarvam import (
     SarvamResponseError,
     generate_task_chat,
     generate_task_plan,
+    synthesize_speech,
     transcribe_audio,
 )
 from database.models import get_task_by_id
@@ -124,6 +126,36 @@ def transcribe():
         return jsonify({"error": "Could not reach Saaras."}), 502
 
     return jsonify(result)
+
+
+@ai_bp.route("/api/ai/speak", methods=["POST"])
+def speak():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("text", "")
+    language_code = payload.get("language_code", "en-IN")
+
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "Text is required."}), 400
+    if language_code not in {"en-IN", "ta-IN"}:
+        return jsonify({"error": "Choose English or Tamil speech."}), 400
+
+    try:
+        audio = synthesize_speech(text, language_code)
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Bulbul rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Bulbul."}), 502
+
+    return Response(audio, mimetype="audio/wav")
 
 
 @ai_bp.route("/tasks/<task_id>")
