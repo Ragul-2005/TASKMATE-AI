@@ -448,6 +448,7 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"chatVoiceButton", response.data)
         self.assertIn(b"chatVoiceLanguage", response.data)
+        self.assertNotIn(b"Speak latest answer", response.data)
 
     def test_transcribe_endpoint(self):
         self.client.get("/login")

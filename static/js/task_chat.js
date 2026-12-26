@@ -6,9 +6,7 @@ const chatSubmit = document.getElementById("chatSubmit");
 const taskId = document.getElementById("taskId").value;
 const chatVoiceButton = document.getElementById("chatVoiceButton");
 const chatVoiceStatus = document.getElementById("chatVoiceStatus");
-const chatSpeechButton = document.getElementById("chatSpeechButton");
 const chatSpeechLanguage = document.getElementById("chatSpeechLanguage");
-let latestAssistantAnswer = "";
 let chatMediaRecorder = null;
 let chatRecordedChunks = [];
 
@@ -150,8 +148,7 @@ chatForm.addEventListener("submit", async (event) => {
             return;
         }
         appendMessage("assistant", body.answer);
-        latestAssistantAnswer = body.answer;
-        chatSpeechButton.disabled = false;
+        await speakAssistantAnswer(body.answer);
     } catch (_error) {
         chatError.textContent = "Unable to reach TASKMATE AI.";
     } finally {
@@ -160,12 +157,7 @@ chatForm.addEventListener("submit", async (event) => {
     }
 });
 
-chatSpeechButton.addEventListener("click", async () => {
-    if (!latestAssistantAnswer) return;
-
-    chatSpeechButton.disabled = true;
-    chatSpeechButton.textContent = "Generating speech...";
-
+async function speakAssistantAnswer(text) {
     try {
         const response = await fetch("/api/ai/speak", {
             method: "POST",
@@ -176,7 +168,7 @@ chatSpeechButton.addEventListener("click", async () => {
                 ).content
             },
             body: JSON.stringify({
-                text: latestAssistantAnswer,
+                text,
                 language_code: chatSpeechLanguage.value
             })
         });
@@ -194,9 +186,5 @@ chatSpeechButton.addEventListener("click", async () => {
         await audio.play();
     } catch (_error) {
         chatError.textContent = "Unable to play spoken response.";
-    } finally {
-        chatSpeechButton.disabled = false;
-        chatSpeechButton.innerHTML =
-            '<span aria-hidden="true">🔊</span> Speak latest answer';
     }
-});
+}

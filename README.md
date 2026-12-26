@@ -83,7 +83,7 @@ Users can:
 - Generated tasks added to the dashboard
 - Saaras Tamil/English speech-to-text
 - Voice-to-text questions in contextual task chat
-- Bulbul Tamil/English spoken responses
+- Automatic Bulbul Tamil/English spoken responses
 - Microphone recording with auto-detect, Tamil, and English modes
 - Contextual task assistant for each broken-down task
 - Ask doubts, request examples, or get simpler explanations
@@ -325,7 +325,7 @@ http://localhost:5000/login
 - [x] Contextual task chat with Sarvam 105B
 - [x] Saaras Tamil/English speech-to-text
 - [x] Voice-to-text contextual task chat
-- [x] Bulbul text-to-speech responses
+- [x] Automatic Bulbul text-to-speech responses
 - [ ] Forgot-password email delivery and reset flow
 - [ ] Tamil and English voice interaction
 - [ ] Intelligent rescheduling
