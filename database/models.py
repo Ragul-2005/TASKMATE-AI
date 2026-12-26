@@ -151,3 +151,32 @@ def delete_task(task_id, user_id):
     )
     get_db().commit()
     return cursor.rowcount > 0
+
+
+def get_chat_history(owner_key, conversation_key, limit=20):
+    rows = get_db().execute(
+        """
+        SELECT role, content
+        FROM chat_messages
+        WHERE owner_key = ? AND conversation_key = ?
+        ORDER BY id DESC
+        LIMIT ?
+        """,
+        (owner_key, conversation_key, limit),
+    ).fetchall()
+    return [
+        {"role": row["role"], "content": row["content"]}
+        for row in reversed(rows)
+    ]
+
+
+def append_chat_message(owner_key, conversation_key, role, content):
+    get_db().execute(
+        """
+        INSERT INTO chat_messages
+            (owner_key, conversation_key, role, content)
+        VALUES (?, ?, ?, ?)
+        """,
+        (owner_key, conversation_key, role, content),
+    )
+    get_db().commit()

@@ -91,6 +91,7 @@ Users can:
 - Voice-to-text questions in contextual task chat
 - Automatic Bulbul Tamil/English spoken responses
 - General-purpose AI chat from the bottom AI icon
+- Server-side chat history to keep browser cookies small
 - Microphone recording with auto-detect, Tamil, and English modes
 - Contextual task assistant for each broken-down task
 - Ask doubts, request examples, or get simpler explanations

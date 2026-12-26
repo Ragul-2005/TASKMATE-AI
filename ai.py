@@ -1,4 +1,5 @@
 import hmac
+import secrets
 
 from flask import (
     Blueprint,
@@ -24,7 +25,11 @@ from services.sarvam import (
     synthesize_speech,
     transcribe_audio,
 )
-from database.models import get_task_by_id
+from database.models import (
+    append_chat_message,
+    get_chat_history,
+    get_task_by_id,
+)
 
 
 ai_bp = Blueprint("ai", __name__)
@@ -43,24 +48,54 @@ def _get_task(task_id):
 
 
 def _chat_history(task_id):
-    histories = session.get("ai_chat_histories", {})
-    return histories.get(str(task_id), [])
+    session.pop("ai_chat_histories", None)
+    return get_chat_history(
+        _chat_owner_key(),
+        f"task:{task_id}",
+        limit=12,
+    )
 
 
 def _save_chat_history(task_id, history):
-    histories = session.get("ai_chat_histories", {})
-    histories[str(task_id)] = history[-12:]
-    session["ai_chat_histories"] = histories
-    session.modified = True
+    for message in history[-2:]:
+        append_chat_message(
+            _chat_owner_key(),
+            f"task:{task_id}",
+            message["role"],
+            message["content"],
+        )
 
 
 def _general_chat_history():
-    return session.get("general_chat_history", [])
+    session.pop("general_chat_history", None)
+    return get_chat_history(
+        _chat_owner_key(),
+        "general",
+        limit=20,
+    )
 
 
 def _save_general_chat_history(history):
-    session["general_chat_history"] = history[-20:]
-    session.modified = True
+    for message in history[-2:]:
+        append_chat_message(
+            _chat_owner_key(),
+            "general",
+            message["role"],
+            message["content"],
+        )
+
+
+def _chat_owner_key():
+    user_id = session.get("user_id")
+    if user_id:
+        return f"user:{user_id}"
+
+    owner_key = session.get("chat_owner_key")
+    if not owner_key:
+        owner_key = secrets.token_urlsafe(18)
+        session["chat_owner_key"] = owner_key
+        session.modified = True
+    return f"guest:{owner_key}"
 
 
 @ai_bp.before_request

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from app import create_app
 from database.db import get_db
+from database.models import get_chat_history
 from database.db import normalize_database_url
 from services.sarvam import (
     generate_task_chat,
@@ -672,6 +673,14 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"GENERAL AI ASSISTANT", page.data)
 
+        with self.client.session_transaction() as session:
+            session["general_chat_history"] = [
+                {
+                    "role": "assistant",
+                    "content": "x" * 300,
+                }
+            ] * 20
+
         with patch(
             "ai.generate_general_chat",
             return_value="Here is a normal answer.",
@@ -683,9 +692,27 @@ class AuthFlowTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
+        set_cookie = response.headers.get("Set-Cookie", "")
+        self.assertLess(len(set_cookie), 4093)
         self.assertEqual(
             response.get_json()["answer"],
             "Here is a normal answer.",
+        )
+
+        with self.client.session_transaction() as session:
+            user_id = session["user_id"]
+            self.assertNotIn("general_chat_history", session)
+            self.assertNotIn("ai_chat_histories", session)
+
+        with self.app.app_context():
+            history = get_chat_history(
+                f"user:{user_id}",
+                "general",
+                limit=20,
+            )
+        self.assertEqual(
+            [message["role"] for message in history],
+            ["user", "assistant"],
         )
 
     def test_task_chat_template_has_voice_input(self):
