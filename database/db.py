@@ -37,7 +37,7 @@ POSTGRES_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     full_name TEXT NOT NULL,
-    email TEXT NOT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     deadline DATE,
-    priority TEXT NOT NOT NULL DEFAULT 'medium'
+    priority TEXT NOT NULL DEFAULT 'medium'
         CHECK (priority IN ('low', 'medium', 'high')),
     estimated_minutes INTEGER NOT NULL DEFAULT 30,
     completed BOOLEAN NOT NULL DEFAULT FALSE,
