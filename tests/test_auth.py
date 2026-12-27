@@ -12,6 +12,7 @@ from database.models import get_chat_history
 from database.db import normalize_database_url
 from services.sarvam import (
     SUPPORTED_LANGUAGES,
+    TRANSLATION_LANGUAGES,
     generate_task_chat,
     generate_task_plan,
     generate_general_chat,
@@ -590,6 +591,17 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(
             set(SUPPORTED_LANGUAGES),
             {"en-IN", "ta-IN", "hi-IN", "ml-IN", "kn-IN", "te-IN"},
+        )
+
+    def test_full_translation_language_list(self):
+        self.assertEqual(
+            set(TRANSLATION_LANGUAGES),
+            {
+                "en-IN", "bn-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN",
+                "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "as-IN",
+                "brx-IN", "doi-IN", "kok-IN", "ks-IN", "mai-IN",
+                "mni-IN", "ne-IN", "sa-IN", "sat-IN", "sd-IN", "ur-IN",
+            },
         )
 
     def test_sarvam_chat_serializes_postgres_datetime(self):

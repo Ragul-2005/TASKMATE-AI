@@ -92,6 +92,7 @@ Users can:
 - Automatic Bulbul Tamil/English spoken responses
 - General-purpose AI chat from the bottom AI icon
 - Dedicated Mayura translation, transliteration, and language detection
+- Full 23-language Sarvam-Translate support
 - Server-side chat history to keep browser cookies small
 - Tamil, Hindi, Malayalam, Kannada, Telugu, and English voice support
 - Sarvam Dictate long-recording transcription

@@ -6,6 +6,10 @@ const sourceLanguage = document.getElementById("sourceLanguage");
 const targetLanguage = document.getElementById("targetLanguage");
 const translationError = document.getElementById("translationError");
 const translateButton = document.getElementById("translateButton");
+const transliterationLanguages = new Set([
+    "en-IN", "bn-IN", "gu-IN", "hi-IN", "kn-IN", "ml-IN",
+    "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"
+]);
 
 function updateAction(action) {
     currentAction = action;
@@ -21,6 +25,27 @@ function updateAction(action) {
     translateButton.textContent = labels[action];
     sourceLanguage.disabled = action === "detect";
     targetLanguage.disabled = action === "detect";
+    const isTransliteration = action === "transliterate";
+    [...sourceLanguage.options].forEach((option) => {
+        option.disabled =
+            isTransliteration &&
+            option.value !== "auto" &&
+            !transliterationLanguages.has(option.value);
+    });
+    [...targetLanguage.options].forEach((option) => {
+        option.disabled =
+            isTransliteration &&
+            !transliterationLanguages.has(option.value);
+    });
+    if (isTransliteration && sourceLanguage.value === "auto") {
+        sourceLanguage.value = "en-IN";
+    }
+    if (
+        isTransliteration &&
+        !transliterationLanguages.has(targetLanguage.value)
+    ) {
+        targetLanguage.value = "en-IN";
+    }
     translationError.textContent = "";
 }
 

@@ -16,6 +16,46 @@ SUPPORTED_LANGUAGES = {
     "te-IN": "Telugu",
 }
 
+TRANSLATION_LANGUAGES = {
+    "en-IN": "English",
+    "bn-IN": "Bengali",
+    "gu-IN": "Gujarati",
+    "hi-IN": "Hindi",
+    "kn-IN": "Kannada",
+    "ml-IN": "Malayalam",
+    "mr-IN": "Marathi",
+    "od-IN": "Odia",
+    "pa-IN": "Punjabi",
+    "ta-IN": "Tamil",
+    "te-IN": "Telugu",
+    "as-IN": "Assamese",
+    "brx-IN": "Bodo",
+    "doi-IN": "Dogri",
+    "kok-IN": "Konkani",
+    "ks-IN": "Kashmiri",
+    "mai-IN": "Maithili",
+    "mni-IN": "Manipuri",
+    "ne-IN": "Nepali",
+    "sa-IN": "Sanskrit",
+    "sat-IN": "Santali",
+    "sd-IN": "Sindhi",
+    "ur-IN": "Urdu",
+}
+
+TRANSLITERATION_LANGUAGES = {
+    "en-IN": "English",
+    "bn-IN": "Bengali",
+    "gu-IN": "Gujarati",
+    "hi-IN": "Hindi",
+    "kn-IN": "Kannada",
+    "ml-IN": "Malayalam",
+    "mr-IN": "Marathi",
+    "od-IN": "Odia",
+    "pa-IN": "Punjabi",
+    "ta-IN": "Tamil",
+    "te-IN": "Telugu",
+}
+
 SYSTEM_PROMPT = """
 You are TASKMATE AI, an assistant that turns a user's goal into a practical
 task plan. Return only valid JSON with this exact shape:
@@ -403,10 +443,10 @@ def translate_text(
     if len(text) > 2000:
         raise SarvamResponseError("Text must be 2000 characters or fewer.")
 
-    supported = {"auto", *SUPPORTED_LANGUAGES}
+    supported = {"auto", *TRANSLATION_LANGUAGES}
     if source_language_code not in supported:
         raise SarvamResponseError("Choose a supported source language.")
-    if target_language_code not in SUPPORTED_LANGUAGES:
+    if target_language_code not in TRANSLATION_LANGUAGES:
         raise SarvamResponseError("Choose a supported target language.")
 
     if client is None:
@@ -416,7 +456,7 @@ def translate_text(
         input=text.strip(),
         source_language_code=source_language_code,
         target_language_code=target_language_code,
-        model="mayura:v1",
+        model="sarvam-translate:v1",
         mode="formal",
     )
 
@@ -449,7 +489,7 @@ def transliterate_text(
     if len(text) > 1000:
         raise SarvamResponseError("Text must be 1000 characters or fewer.")
 
-    supported = set(SUPPORTED_LANGUAGES)
+    supported = set(TRANSLITERATION_LANGUAGES)
     if source_language_code not in supported:
         raise SarvamResponseError("Choose a supported source language.")
     if target_language_code not in supported:
