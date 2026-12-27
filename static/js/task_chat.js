@@ -6,9 +6,9 @@ const chatSubmit = document.getElementById("chatSubmit");
 const taskId = document.getElementById("taskId").value;
 const chatVoiceButton = document.getElementById("chatVoiceButton");
 const chatVoiceStatus = document.getElementById("chatVoiceStatus");
-const chatSpeechLanguage = document.getElementById("chatSpeechLanguage");
 let chatMediaRecorder = null;
 let chatRecordedChunks = [];
+let detectedLanguage = "en-IN";
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -104,6 +104,9 @@ async function transcribeChatRecording(recording) {
 
         chatInput.value = body.transcript;
         chatInput.focus();
+        detectedLanguage = body.language_code ||
+            document.getElementById("chatVoiceLanguage").value;
+        if (detectedLanguage === "unknown") detectedLanguage = "en-IN";
         setVoiceStatus("Voice converted to text. Tap Send to ask.");
     } catch (_error) {
         setVoiceStatus("Unable to reach Saaras.", true);
@@ -140,7 +143,7 @@ chatForm.addEventListener("submit", async (event) => {
             body: JSON.stringify({
                 task_id: taskId,
                 message,
-                language_code: chatSpeechLanguage.value
+                language_code: detectedLanguage
             })
         });
         const body = await response.json();
@@ -170,7 +173,7 @@ async function speakAssistantAnswer(text) {
             },
             body: JSON.stringify({
                 text,
-                language_code: chatSpeechLanguage.value
+                language_code: detectedLanguage
             })
         });
 
