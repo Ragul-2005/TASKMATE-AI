@@ -11,6 +11,7 @@ from database.db import get_db
 from database.models import get_chat_history
 from database.db import normalize_database_url
 from services.sarvam import (
+    SUPPORTED_LANGUAGES,
     generate_task_chat,
     generate_task_plan,
     generate_general_chat,
@@ -546,6 +547,12 @@ class AuthFlowTests(unittest.TestCase):
 
         self.assertEqual(answer, "A normal answer.")
 
+    def test_supported_mother_tongue_languages(self):
+        self.assertEqual(
+            set(SUPPORTED_LANGUAGES),
+            {"en-IN", "ta-IN", "hi-IN", "ml-IN", "kn-IN", "te-IN"},
+        )
+
     def test_sarvam_chat_serializes_postgres_datetime(self):
         response = SimpleNamespace(
             choices=[
@@ -638,13 +645,14 @@ class AuthFlowTests(unittest.TestCase):
         with patch(
             "ai.generate_task_chat",
             return_value="Start with a clear outline.",
-        ):
+        ) as mocked_chat:
             response = self.client.post(
                 "/api/ai/chat",
                 headers={"X-CSRF-Token": self._csrf()},
                 json={
                     "task_id": task["id"],
                     "message": "How should I start?",
+                    "language_code": "ml-IN",
                 },
             )
 
@@ -652,6 +660,10 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(
             response.get_json()["answer"],
             "Start with a clear outline.",
+        )
+        self.assertEqual(
+            mocked_chat.call_args.kwargs["response_language"],
+            "ml-IN",
         )
 
     def test_general_ai_chat_page_and_endpoint(self):
@@ -684,11 +696,14 @@ class AuthFlowTests(unittest.TestCase):
         with patch(
             "ai.generate_general_chat",
             return_value="Here is a normal answer.",
-        ):
+        ) as mocked_chat:
             response = self.client.post(
                 "/api/ai/general",
                 headers={"X-CSRF-Token": self._csrf()},
-                json={"message": "Explain gravity."},
+                json={
+                    "message": "Explain gravity.",
+                    "language_code": "hi-IN",
+                },
             )
 
         self.assertEqual(response.status_code, 200)
@@ -697,6 +712,10 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(
             response.get_json()["answer"],
             "Here is a normal answer.",
+        )
+        self.assertEqual(
+            mocked_chat.call_args.kwargs["response_language"],
+            "hi-IN",
         )
 
         with self.client.session_transaction() as session:

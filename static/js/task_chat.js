@@ -139,7 +139,8 @@ chatForm.addEventListener("submit", async (event) => {
             },
             body: JSON.stringify({
                 task_id: taskId,
-                message
+                message,
+                language_code: chatSpeechLanguage.value
             })
         });
         const body = await response.json();

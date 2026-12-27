@@ -24,6 +24,7 @@ from services.sarvam import (
     generate_general_chat,
     synthesize_speech,
     transcribe_audio,
+    SUPPORTED_LANGUAGES,
 )
 from database.models import (
     append_chat_message,
@@ -157,15 +158,22 @@ def general_chat():
 
     payload = request.get_json(silent=True) or {}
     message = payload.get("message", "")
+    language_code = payload.get("language_code", "en-IN")
     if not isinstance(message, str) or not message.strip():
         return jsonify({"error": "Enter a question."}), 400
     message = message.strip()
     if len(message) > 1500:
         return jsonify({"error": "Question must be 1500 characters or fewer."}), 400
+    if language_code not in SUPPORTED_LANGUAGES:
+        return jsonify({"error": "Choose a supported language."}), 400
 
     history = _general_chat_history()
     try:
-        answer = generate_general_chat(message, history)
+        answer = generate_general_chat(
+            message,
+            history,
+            response_language=language_code,
+        )
     except SarvamConfigurationError as error:
         return jsonify({"error": str(error)}), 503
     except SarvamResponseError as error:
@@ -195,7 +203,7 @@ def transcribe():
         return jsonify({"error": "Audio recording is required."}), 400
 
     language_code = request.form.get("language_code", "unknown")
-    if language_code not in {"unknown", "ta-IN", "en-IN"}:
+    if language_code not in {"unknown", *SUPPORTED_LANGUAGES}:
         return jsonify({"error": "Choose a supported language."}), 400
 
     audio_bytes = audio.read()
@@ -231,8 +239,8 @@ def speak():
 
     if not isinstance(text, str) or not text.strip():
         return jsonify({"error": "Text is required."}), 400
-    if language_code not in {"en-IN", "ta-IN"}:
-        return jsonify({"error": "Choose English or Tamil speech."}), 400
+    if language_code not in SUPPORTED_LANGUAGES:
+        return jsonify({"error": "Choose a supported language."}), 400
 
     try:
         audio = synthesize_speech(text, language_code)
@@ -275,6 +283,7 @@ def task_chat():
     payload = request.get_json(silent=True) or {}
     task_id = payload.get("task_id")
     message = payload.get("message", "")
+    language_code = payload.get("language_code", "en-IN")
 
     if task_id is None:
         return jsonify({"error": "Task is required."}), 400
@@ -283,6 +292,8 @@ def task_chat():
     message = message.strip()
     if len(message) > 1000:
         return jsonify({"error": "Question must be 1000 characters or fewer."}), 400
+    if language_code not in SUPPORTED_LANGUAGES:
+        return jsonify({"error": "Choose a supported language."}), 400
 
     task = _get_task(task_id)
     if task is None:
@@ -290,7 +301,12 @@ def task_chat():
 
     history = _chat_history(task_id)
     try:
-        answer = generate_task_chat(task, message, history)
+        answer = generate_task_chat(
+            task,
+            message,
+            history,
+            response_language=language_code,
+        )
     except SarvamConfigurationError as error:
         return jsonify({"error": str(error)}), 503
     except SarvamResponseError as error:

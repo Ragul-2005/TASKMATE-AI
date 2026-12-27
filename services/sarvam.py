@@ -7,6 +7,15 @@ from datetime import date, datetime
 from sarvamai import SarvamAI
 
 
+SUPPORTED_LANGUAGES = {
+    "en-IN": "English",
+    "ta-IN": "Tamil",
+    "hi-IN": "Hindi",
+    "ml-IN": "Malayalam",
+    "kn-IN": "Kannada",
+    "te-IN": "Telugu",
+}
+
 SYSTEM_PROMPT = """
 You are TASKMATE AI, an assistant that turns a user's goal into a practical
 task plan. Return only valid JSON with this exact shape:
@@ -31,9 +40,9 @@ TASK_CHAT_SYSTEM_PROMPT = """
 You are TASKMATE AI, a personal productivity tutor.
 Help the user understand and complete the selected task.
 Use the task context supplied below. Be concise, practical, encouraging,
-and specific. Explain steps clearly. Answer in the user's language when
-they request Tamil or English. Do not invent information that is not in
-the task context.
+and specific. Explain steps clearly. Use the response language specified
+by the system instruction. Do not invent information that is not in the
+task context.
 """
 
 GENERAL_CHAT_SYSTEM_PROMPT = """
@@ -150,7 +159,13 @@ def generate_task_plan(goal, client=None):
     return _validate_plan(_extract_json(content))
 
 
-def generate_task_chat(task, message, history=None, client=None):
+def generate_task_chat(
+    task,
+    message,
+    history=None,
+    response_language="en-IN",
+    client=None,
+):
     api_key = os.environ.get("SARVAM_API_KEY")
     if not api_key:
         raise SarvamConfigurationError(
@@ -165,8 +180,15 @@ def generate_task_chat(task, message, history=None, client=None):
         for key, value in task.items()
     }
     task_context = json.dumps(json_safe_task, ensure_ascii=False)
+    language_name = SUPPORTED_LANGUAGES.get(response_language, "English")
     messages = [
-        {"role": "system", "content": TASK_CHAT_SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": (
+                f"{TASK_CHAT_SYSTEM_PROMPT}\n"
+                f"Respond in {language_name} ({response_language})."
+            ),
+        },
         {
             "role": "system",
             "content": f"Selected task context: {task_context}",
@@ -202,7 +224,12 @@ def generate_task_chat(task, message, history=None, client=None):
     return content.strip()
 
 
-def generate_general_chat(message, history=None, client=None):
+def generate_general_chat(
+    message,
+    history=None,
+    response_language="en-IN",
+    client=None,
+):
     api_key = os.environ.get("SARVAM_API_KEY")
     if not api_key:
         raise SarvamConfigurationError(
@@ -212,7 +239,16 @@ def generate_general_chat(message, history=None, client=None):
     if client is None:
         client = SarvamAI(api_subscription_key=api_key)
 
-    messages = [{"role": "system", "content": GENERAL_CHAT_SYSTEM_PROMPT}]
+    language_name = SUPPORTED_LANGUAGES.get(response_language, "English")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                f"{GENERAL_CHAT_SYSTEM_PROMPT}\n"
+                f"Respond in {language_name} ({response_language})."
+            ),
+        }
+    ]
     for item in history or []:
         role = item.get("role")
         content = item.get("content", "")
@@ -251,6 +287,9 @@ def transcribe_audio(audio_bytes, language_code="unknown", client=None):
     if client is None:
         client = SarvamAI(api_subscription_key=api_key)
 
+    if language_code not in {"unknown", *SUPPORTED_LANGUAGES}:
+        raise SarvamResponseError("Choose a supported language.")
+
     response = client.speech_to_text.transcribe(
         file=("taskmate-recording.webm", audio_bytes, "audio/webm"),
         model="saaras:v4",
@@ -276,8 +315,8 @@ def synthesize_speech(text, language_code="en-IN", client=None):
             "SARVAM_API_KEY is not configured on the server."
         )
 
-    if language_code not in {"en-IN", "ta-IN"}:
-        raise SarvamResponseError("Choose English or Tamil speech.")
+    if language_code not in SUPPORTED_LANGUAGES:
+        raise SarvamResponseError("Choose a supported language.")
     if not isinstance(text, str) or not text.strip():
         raise SarvamResponseError("Speech text is required.")
     if len(text) > 2500:

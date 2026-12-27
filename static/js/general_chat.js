@@ -3,6 +3,12 @@ const chatInput = document.getElementById("generalChatInput");
 const chatMessages = document.getElementById("chatMessages");
 const chatError = document.getElementById("generalChatError");
 const chatSubmit = document.getElementById("generalChatSubmit");
+const voiceButton = document.getElementById("generalVoiceButton");
+const voiceStatus = document.getElementById("generalVoiceStatus");
+const voiceLanguage = document.getElementById("generalVoiceLanguage");
+const responseLanguage = document.getElementById("generalResponseLanguage");
+let mediaRecorder = null;
+let recordedChunks = [];
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -24,6 +30,91 @@ function appendMessage(role, content) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+function setVoiceStatus(message, isError = false) {
+    voiceStatus.textContent = message;
+    voiceStatus.style.color = isError ? "#ff8a9b" : "#aaa5bd";
+}
+
+async function toggleVoiceInput() {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        voiceButton.classList.remove("recording");
+        voiceButton.innerHTML =
+            '<span aria-hidden="true">●</span> Processing...';
+        voiceButton.disabled = true;
+        return;
+    }
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+        setVoiceStatus("Voice input is not supported by this browser.", true);
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : "audio/webm";
+        mediaRecorder = new MediaRecorder(stream, {mimeType});
+        recordedChunks = [];
+
+        mediaRecorder.addEventListener("dataavailable", (event) => {
+            if (event.data.size > 0) recordedChunks.push(event.data);
+        });
+
+        mediaRecorder.addEventListener("stop", async () => {
+            stream.getTracks().forEach(track => track.stop());
+            await transcribeRecording(
+                new Blob(recordedChunks, {type: mimeType})
+            );
+        });
+
+        mediaRecorder.start();
+        voiceButton.classList.add("recording");
+        voiceButton.innerHTML =
+            '<span aria-hidden="true">■</span> Stop recording';
+        setVoiceStatus("Listening... tap stop when you finish.");
+    } catch (_error) {
+        setVoiceStatus("Microphone access was denied.", true);
+    }
+}
+
+async function transcribeRecording(recording) {
+    const formData = new FormData();
+    formData.append("audio", recording, "taskmate-general-recording.webm");
+    formData.append("language_code", voiceLanguage.value);
+
+    try {
+        const response = await fetch("/api/ai/transcribe", {
+            method: "POST",
+            headers: {
+                "X-CSRF-Token": document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content
+            },
+            body: formData
+        });
+        const body = await response.json();
+        if (!response.ok) {
+            setVoiceStatus(body.error || "Unable to transcribe audio.", true);
+            return;
+        }
+
+        chatInput.value = body.transcript;
+        chatInput.focus();
+        setVoiceStatus("Voice converted to text. Tap Send to ask.");
+    } catch (_error) {
+        setVoiceStatus("Unable to reach Saaras.", true);
+    } finally {
+        voiceButton.disabled = false;
+        voiceButton.classList.remove("recording");
+        voiceButton.innerHTML =
+            '<span aria-hidden="true">●</span> Start voice input';
+    }
+}
+
+voiceButton.addEventListener("click", toggleVoiceInput);
+
 chatForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const message = chatInput.value.trim();
@@ -44,7 +135,10 @@ chatForm.addEventListener("submit", async (event) => {
                     'meta[name="csrf-token"]'
                 ).content
             },
-            body: JSON.stringify({message})
+            body: JSON.stringify({
+                message,
+                language_code: responseLanguage.value
+            })
         });
         const body = await response.json();
         if (!response.ok) {
@@ -52,6 +146,7 @@ chatForm.addEventListener("submit", async (event) => {
             return;
         }
         appendMessage("assistant", body.answer);
+        await speakAssistantAnswer(body.answer);
     } catch (_error) {
         chatError.textContent = "Unable to reach TASKMATE AI.";
     } finally {
@@ -59,3 +154,29 @@ chatForm.addEventListener("submit", async (event) => {
         chatSubmit.textContent = "Send";
     }
 });
+
+async function speakAssistantAnswer(text) {
+    try {
+        const response = await fetch("/api/ai/speak", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content
+            },
+            body: JSON.stringify({
+                text,
+                language_code: responseLanguage.value
+            })
+        });
+        if (!response.ok) return;
+
+        const audioUrl = URL.createObjectURL(await response.blob());
+        const audio = new Audio(audioUrl);
+        audio.addEventListener("ended", () => URL.revokeObjectURL(audioUrl));
+        await audio.play();
+    } catch (_error) {
+        chatError.textContent = "Unable to play spoken response.";
+    }
+}
