@@ -91,6 +91,7 @@ Users can:
 - Voice-to-text questions in contextual task chat
 - Automatic Bulbul Tamil/English spoken responses
 - General-purpose AI chat from the bottom AI icon
+- Dedicated Mayura translation, transliteration, and language detection
 - Server-side chat history to keep browser cookies small
 - Tamil, Hindi, Malayalam, Kannada, Telugu, and English voice support
 - Sarvam Dictate long-recording transcription
@@ -343,6 +344,7 @@ http://localhost:5000/login
 - [x] Sarvam 105B task planning
 - [x] Contextual task chat with Sarvam 105B
 - [x] General-purpose AI chat
+- [x] Mayura translation and transliteration
 - [x] Saaras Tamil/English speech-to-text
 - [x] Voice-to-text contextual task chat
 - [x] Automatic Bulbul text-to-speech responses

@@ -384,3 +384,114 @@ def synthesize_speech(text, language_code="en-IN", client=None):
         raise SarvamResponseError("Bulbul returned empty audio.")
 
     return audio_bytes
+
+
+def translate_text(
+    text,
+    source_language_code="auto",
+    target_language_code="en-IN",
+    client=None,
+):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if not isinstance(text, str) or not text.strip():
+        raise SarvamResponseError("Text to translate is required.")
+    if len(text) > 2000:
+        raise SarvamResponseError("Text must be 2000 characters or fewer.")
+
+    supported = {"auto", *SUPPORTED_LANGUAGES}
+    if source_language_code not in supported:
+        raise SarvamResponseError("Choose a supported source language.")
+    if target_language_code not in SUPPORTED_LANGUAGES:
+        raise SarvamResponseError("Choose a supported target language.")
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.text.translate(
+        input=text.strip(),
+        source_language_code=source_language_code,
+        target_language_code=target_language_code,
+        model="mayura:v1",
+        mode="formal",
+    )
+
+    translated_text = getattr(response, "translated_text", "")
+    detected_source = getattr(response, "source_language_code", None)
+    if not isinstance(translated_text, str) or not translated_text.strip():
+        raise SarvamResponseError("Mayura returned empty translation.")
+
+    return {
+        "translated_text": translated_text.strip(),
+        "source_language_code": detected_source or source_language_code,
+        "target_language_code": target_language_code,
+    }
+
+
+def transliterate_text(
+    text,
+    source_language_code="en-IN",
+    target_language_code="ta-IN",
+    client=None,
+):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if not isinstance(text, str) or not text.strip():
+        raise SarvamResponseError("Text to transliterate is required.")
+    if len(text) > 1000:
+        raise SarvamResponseError("Text must be 1000 characters or fewer.")
+
+    supported = set(SUPPORTED_LANGUAGES)
+    if source_language_code not in supported:
+        raise SarvamResponseError("Choose a supported source language.")
+    if target_language_code not in supported:
+        raise SarvamResponseError("Choose a supported target language.")
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.text.transliterate(
+        input=text.strip(),
+        source_language_code=source_language_code,
+        target_language_code=target_language_code,
+    )
+
+    transliterated_text = getattr(response, "transliterated_text", "")
+    if not isinstance(transliterated_text, str) or not transliterated_text.strip():
+        raise SarvamResponseError("Mayura returned empty transliteration.")
+
+    return {
+        "transliterated_text": transliterated_text.strip(),
+        "source_language_code": source_language_code,
+        "target_language_code": target_language_code,
+    }
+
+
+def identify_text_language(text, client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if not isinstance(text, str) or not text.strip():
+        raise SarvamResponseError("Text to identify is required.")
+    if len(text) > 1000:
+        raise SarvamResponseError("Text must be 1000 characters or fewer.")
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.text.identify_language(input=text.strip())
+    return {
+        "language_code": getattr(response, "language_code", None),
+        "script_code": getattr(response, "script_code", None),
+    }

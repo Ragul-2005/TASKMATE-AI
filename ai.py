@@ -21,10 +21,13 @@ from services.sarvam import (
     SarvamResponseError,
     generate_task_chat,
     generate_task_plan,
+    identify_text_language,
     dictate_audio,
     generate_general_chat,
     synthesize_speech,
     transcribe_audio,
+    translate_text,
+    transliterate_text,
     SUPPORTED_LANGUAGES,
 )
 from database.models import (
@@ -138,6 +141,49 @@ def create_plan():
         return jsonify({"error": "Could not reach Sarvam AI."}), 502
 
     return jsonify(plan)
+
+
+@ai_bp.route("/api/ai/translate", methods=["POST"])
+def translate():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("text", "")
+    source_language = payload.get("source_language_code", "auto")
+    target_language = payload.get("target_language_code", "en-IN")
+    action = payload.get("action", "translate")
+
+    if action not in {"translate", "transliterate", "detect"}:
+        return jsonify({"error": "Choose a supported translation action."}), 400
+
+    try:
+        if action == "detect":
+            result = identify_text_language(text)
+        elif action == "transliterate":
+            result = transliterate_text(
+                text,
+                source_language,
+                target_language,
+            )
+        else:
+            result = translate_text(
+                text,
+                source_language,
+                target_language,
+            )
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Mayura rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Mayura."}), 502
+
+    return jsonify(result)
 
 
 @ai_bp.route("/ai")

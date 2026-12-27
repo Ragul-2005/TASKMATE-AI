@@ -238,6 +238,12 @@ def calendar_page():
     return render_template("calendar.html")
 
 
+@auth_bp.route("/translate")
+@login_required
+def translation_page():
+    return render_template("translate.html")
+
+
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()

@@ -15,9 +15,12 @@ from services.sarvam import (
     generate_task_chat,
     generate_task_plan,
     generate_general_chat,
+    identify_text_language,
     dictate_audio,
     synthesize_speech,
     transcribe_audio,
+    translate_text,
+    transliterate_text,
 )
 from services.rescheduling import build_reschedule_plan
 from services.streak import build_streak_summary
@@ -671,6 +674,52 @@ class AuthFlowTests(unittest.TestCase):
 
         self.assertEqual(audio, b"RIFFaudio")
 
+    def test_sarvam_translation_services(self):
+        response = SimpleNamespace(
+            translated_text="Hello",
+            source_language_code="ta-IN",
+        )
+        transliteration = SimpleNamespace(
+            transliterated_text="vanakkam",
+            source_language_code="ta-IN",
+        )
+        identification = SimpleNamespace(
+            language_code="ta-IN",
+            script_code="Taml",
+        )
+        client = SimpleNamespace(
+            text=SimpleNamespace(
+                translate=lambda **_kwargs: response,
+                transliterate=lambda **_kwargs: transliteration,
+                identify_language=lambda **_kwargs: identification,
+            )
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            translation = translate_text(
+                "வணக்கம்",
+                "ta-IN",
+                "en-IN",
+                client=client,
+            )
+            transliteration_result = transliterate_text(
+                "வணக்கம்",
+                "ta-IN",
+                "en-IN",
+                client=client,
+            )
+            detected = identify_text_language(
+                "வணக்கம்",
+                client=client,
+            )
+
+        self.assertEqual(translation["translated_text"], "Hello")
+        self.assertEqual(
+            transliteration_result["transliterated_text"],
+            "vanakkam",
+        )
+        self.assertEqual(detected["language_code"], "ta-IN")
+
     def test_contextual_task_chat(self):
         self.client.get("/register")
         self.client.post(
@@ -901,6 +950,47 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "audio/wav")
         self.assertEqual(response.data, b"RIFFaudio")
+
+    def test_translation_endpoint_and_page(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Translation User",
+                "email": "translation@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        page = self.client.get("/translate")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Translation", page.data)
+
+        with patch(
+            "ai.translate_text",
+            return_value={
+                "translated_text": "Hello",
+                "source_language_code": "ta-IN",
+                "target_language_code": "en-IN",
+            },
+        ):
+            response = self.client.post(
+                "/api/ai/translate",
+                headers={"X-CSRF-Token": self._csrf()},
+                json={
+                    "text": "வணக்கம்",
+                    "source_language_code": "ta-IN",
+                    "target_language_code": "en-IN",
+                    "action": "translate",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["translated_text"], "Hello")
 
     def test_tasks_page_shows_pending_and_completed_sections(self):
         self.client.get("/register")
