@@ -19,6 +19,7 @@ from services.sarvam import (
     transcribe_audio,
 )
 from services.rescheduling import build_reschedule_plan
+from services.streak import build_streak_summary
 
 
 class AuthFlowTests(unittest.TestCase):
@@ -285,6 +286,40 @@ class AuthFlowTests(unittest.TestCase):
             ["Fits"],
         )
         self.assertEqual(plan["unscheduled"][0]["title"], "Too large")
+
+    def test_streak_summary_current_and_longest(self):
+        summary = build_streak_summary(
+            [
+                {"completed_at": "2026-12-24"},
+                {"completed_at": "2026-12-25"},
+                {"completed_at": "2026-12-26"},
+                {"completed_at": "2026-12-20"},
+                {"completed_at": "2026-12-21"},
+            ],
+            today=date(2026, 12, 26),
+        )
+        self.assertEqual(summary["current_streak"], 3)
+        self.assertEqual(summary["longest_streak"], 3)
+
+    def test_streak_endpoint(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "Streak User",
+                "email": "streak@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        response = self.client.get("/api/tasks/streak")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("current_streak", response.get_json())
+        self.assertIn("longest_streak", response.get_json())
 
     def test_reschedule_proposal_and_apply(self):
         self.client.get("/register")

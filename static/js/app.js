@@ -320,14 +320,96 @@ loadTasks();
 const profileDialog = document.getElementById("profileDialog");
 const profileButton = document.getElementById("profileButton");
 const profileClose = document.getElementById("profileClose");
+let streakActiveDates = [];
+let streakMonth = new Date();
+streakMonth.setDate(1);
+streakMonth.setHours(0, 0, 0, 0);
+
+function dateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function renderStreakCalendar() {
+    const calendar = document.getElementById("streakCalendar");
+    const monthTitle = document.getElementById("streakMonthTitle");
+    if (!calendar || !monthTitle) return;
+
+    monthTitle.textContent = streakMonth.toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric"
+    });
+
+    const firstDay = new Date(
+        streakMonth.getFullYear(),
+        streakMonth.getMonth(),
+        1
+    );
+    const gridStart = new Date(firstDay);
+    gridStart.setDate(firstDay.getDate() - firstDay.getDay());
+    const todayKey = dateKey(new Date());
+    const cells = [];
+
+    for (let index = 0; index < 42; index += 1) {
+        const date = new Date(gridStart);
+        date.setDate(gridStart.getDate() + index);
+        const key = dateKey(date);
+        const active = streakActiveDates.includes(key);
+        const outside = date.getMonth() !== streakMonth.getMonth();
+        cells.push(`
+            <span class="streak-day ${active ? "active" : ""} ${
+                key === todayKey ? "today" : ""
+            } ${outside ? "outside" : ""}">
+                ${date.getDate()}
+            </span>
+        `);
+    }
+    calendar.innerHTML = cells.join("");
+}
+
+async function loadStreakSummary() {
+    try {
+        const response = await taskRequest("/api/tasks/streak");
+        if (!response.ok) return;
+        const summary = await response.json();
+        streakActiveDates = summary.active_dates;
+        document.getElementById("currentStreak").textContent =
+            summary.current_streak;
+        document.getElementById("longestStreak").textContent =
+            summary.longest_streak;
+        document.getElementById("streakStatus").textContent =
+            `${summary.current_streak} day streak`;
+        renderStreakCalendar();
+    } catch (_error) {
+        document.getElementById("streakStatus").textContent =
+            "Streak unavailable";
+    }
+}
 
 if (profileDialog && profileButton && profileClose) {
-    profileButton.addEventListener("click", () => profileDialog.showModal());
+    profileButton.addEventListener("click", () => {
+        profileDialog.showModal();
+        loadStreakSummary();
+    });
     profileClose.addEventListener("click", () => profileDialog.close());
     profileDialog.addEventListener("click", (event) => {
         if (event.target === profileDialog) profileDialog.close();
     });
 }
+
+document.getElementById("streakPreviousMonth")
+    .addEventListener("click", () => {
+        streakMonth.setMonth(streakMonth.getMonth() - 1);
+        renderStreakCalendar();
+    });
+
+document.getElementById("streakNextMonth")
+    .addEventListener("click", () => {
+        streakMonth.setMonth(streakMonth.getMonth() + 1);
+        renderStreakCalendar();
+    });
 
 const aiDialog = document.getElementById("aiDialog");
 const aiForm = document.getElementById("aiForm");

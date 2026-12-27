@@ -279,6 +279,39 @@
             </dl>
         </section>
 
+        <section class="profile-section streak-section">
+            <div class="section-title-row">
+                <h3>Streak</h3>
+                <span id="streakStatus">0 day streak</span>
+            </div>
+
+            <div class="streak-summary">
+                <div>
+                    <span>Current</span>
+                    <strong id="currentStreak">0</strong>
+                    <small>days</small>
+                </div>
+                <div>
+                    <span>Longest</span>
+                    <strong id="longestStreak">0</strong>
+                    <small>days</small>
+                </div>
+            </div>
+
+            <div class="streak-calendar-header">
+                <button id="streakPreviousMonth" type="button"
+                        aria-label="Previous streak month">&larr;</button>
+                <strong id="streakMonthTitle"></strong>
+                <button id="streakNextMonth" type="button"
+                        aria-label="Next streak month">&rarr;</button>
+            </div>
+            <div class="streak-weekdays" aria-hidden="true">
+                <span>Su</span><span>Mo</span><span>Tu</span>
+                <span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div class="streak-calendar" id="streakCalendar"></div>
+        </section>
+
         <section class="profile-section">
             <div class="section-title-row">
                 <h3>Achievements</h3>

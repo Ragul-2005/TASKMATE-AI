@@ -12,6 +12,7 @@ from database.models import (
     update_task,
 )
 from services.rescheduling import build_reschedule_plan
+from services.streak import build_streak_summary
 
 
 tasks_bp = Blueprint("tasks", __name__)
@@ -222,6 +223,15 @@ def calendar_tasks():
             calendar_items.append(task)
 
     return jsonify({"month": month, "tasks": calendar_items})
+
+
+@tasks_bp.route("/api/tasks/streak", methods=["GET"])
+def task_streak():
+    user_id = _authenticated_user_id()
+    if not user_id and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    return jsonify(build_streak_summary(_task_list_for_session(user_id)))
 
 
 @tasks_bp.route("/api/tasks/reschedule/proposal", methods=["POST"])

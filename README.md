@@ -107,6 +107,7 @@ Users can:
 - AI assistant section
 - 25-minute focus timer
 - Profile panel with personal details
+- Profile streak with current/longest streak and monthly calendar
 - Achievement tracking
 - Mobile-first dark interface
 - Web App Manifest and service worker
@@ -273,6 +274,7 @@ The tests cover:
 - Guest task CRUD
 - Intelligent rescheduling proposal and apply
 - Calendar assigned/completed date view
+- Profile streak summary and monthly calendar
 - Sarvam plan endpoint
 - Sarvam response parsing
 - Saaras transcription service and endpoint
@@ -280,6 +282,7 @@ The tests cover:
 - Priority ordering
 - Tasks slide rendering
 - Voice input template
+- Streak calculation and endpoint
 
 ---
 
