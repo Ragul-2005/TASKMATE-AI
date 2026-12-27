@@ -11,6 +11,7 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordingMode = "saaras";
 let detectedLanguage = "en-IN";
+let dictateTimeout = null;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -47,51 +48,6 @@ async function toggleVoiceInput() {
         return;
     }
 
-    async function toggleDictation() {
-        if (mediaRecorder && mediaRecorder.state === "recording") {
-            mediaRecorder.stop();
-            dictateButton.classList.remove("recording");
-            dictateButton.innerHTML =
-                '<span aria-hidden="true">✎</span> Processing...';
-            dictateButton.disabled = true;
-            return;
-        }
-
-        if (!navigator.mediaDevices || !window.MediaRecorder) {
-            setVoiceStatus("Dictation is not supported by this browser.", true);
-            return;
-        }
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-                ? "audio/webm;codecs=opus"
-                : "audio/webm";
-            mediaRecorder = new MediaRecorder(stream, {mimeType});
-            recordedChunks = [];
-            recordingMode = "dictate";
-
-            mediaRecorder.addEventListener("dataavailable", (event) => {
-                if (event.data.size > 0) recordedChunks.push(event.data);
-            });
-
-            mediaRecorder.addEventListener("stop", async () => {
-                stream.getTracks().forEach(track => track.stop());
-                await transcribeRecording(
-                    new Blob(recordedChunks, {type: mimeType})
-                );
-            });
-
-            mediaRecorder.start();
-            dictateButton.classList.add("recording");
-            dictateButton.innerHTML =
-                '<span aria-hidden="true">■</span> Stop dictation';
-            setVoiceStatus("Dictating... tap stop when you finish.");
-        } catch (_error) {
-            setVoiceStatus("Microphone access was denied.", true);
-        }
-    }
-
     if (!navigator.mediaDevices || !window.MediaRecorder) {
         setVoiceStatus("Voice input is not supported by this browser.", true);
         return;
@@ -122,6 +78,57 @@ async function toggleVoiceInput() {
         voiceButton.innerHTML =
             '<span aria-hidden="true">■</span> Stop recording';
         setVoiceStatus("Listening... tap stop when you finish.");
+    } catch (_error) {
+        setVoiceStatus("Microphone access was denied.", true);
+    }
+}
+
+async function toggleDictation() {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        clearTimeout(dictateTimeout);
+        dictateButton.classList.remove("recording");
+        dictateButton.innerHTML =
+            '<span aria-hidden="true">✎</span> Processing...';
+        dictateButton.disabled = true;
+        return;
+    }
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+        setVoiceStatus("Dictation is not supported by this browser.", true);
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : "audio/webm";
+        mediaRecorder = new MediaRecorder(stream, {mimeType});
+        recordedChunks = [];
+        recordingMode = "dictate";
+
+        mediaRecorder.addEventListener("dataavailable", (event) => {
+            if (event.data.size > 0) recordedChunks.push(event.data);
+        });
+
+        mediaRecorder.addEventListener("stop", async () => {
+            stream.getTracks().forEach(track => track.stop());
+            await transcribeRecording(
+                new Blob(recordedChunks, {type: mimeType})
+            );
+        });
+
+        mediaRecorder.start();
+        dictateButton.classList.add("recording");
+        dictateButton.innerHTML =
+            '<span aria-hidden="true">■</span> Stop dictation';
+        setVoiceStatus("Dictating... tap stop when you finish.");
+        dictateTimeout = setTimeout(() => {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                mediaRecorder.stop();
+            }
+        }, 30000);
     } catch (_error) {
         setVoiceStatus("Microphone access was denied.", true);
     }

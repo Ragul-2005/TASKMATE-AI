@@ -11,6 +11,7 @@ let chatMediaRecorder = null;
 let chatRecordedChunks = [];
 let chatRecordingMode = "saaras";
 let detectedLanguage = "en-IN";
+let chatDictateTimeout = null;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -47,51 +48,6 @@ async function toggleChatVoiceInput() {
         return;
     }
 
-    async function toggleChatDictation() {
-        if (chatMediaRecorder && chatMediaRecorder.state === "recording") {
-            chatMediaRecorder.stop();
-            chatDictateButton.classList.remove("recording");
-            chatDictateButton.innerHTML =
-                '<span aria-hidden="true">✎</span> Processing...';
-            chatDictateButton.disabled = true;
-            return;
-        }
-
-        if (!navigator.mediaDevices || !window.MediaRecorder) {
-            setVoiceStatus("Dictation is not supported by this browser.", true);
-            return;
-        }
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-                ? "audio/webm;codecs=opus"
-                : "audio/webm";
-            chatMediaRecorder = new MediaRecorder(stream, {mimeType});
-            chatRecordedChunks = [];
-            chatRecordingMode = "dictate";
-
-            chatMediaRecorder.addEventListener("dataavailable", (event) => {
-                if (event.data.size > 0) chatRecordedChunks.push(event.data);
-            });
-
-            chatMediaRecorder.addEventListener("stop", async () => {
-                stream.getTracks().forEach(track => track.stop());
-                await transcribeChatRecording(
-                    new Blob(chatRecordedChunks, {type: mimeType})
-                );
-            });
-
-            chatMediaRecorder.start();
-            chatDictateButton.classList.add("recording");
-            chatDictateButton.innerHTML =
-                '<span aria-hidden="true">■</span> Stop dictation';
-            setVoiceStatus("Dictating... tap stop when you finish.");
-        } catch (_error) {
-            setVoiceStatus("Microphone access was denied.", true);
-        }
-    }
-
     if (!navigator.mediaDevices || !window.MediaRecorder) {
         setVoiceStatus("Voice input is not supported by this browser.", true);
         return;
@@ -121,6 +77,61 @@ async function toggleChatVoiceInput() {
         chatVoiceButton.innerHTML =
             '<span aria-hidden="true">■</span> Stop recording';
         setVoiceStatus("Listening... tap stop when you finish.");
+    } catch (_error) {
+        setVoiceStatus("Microphone access was denied.", true);
+    }
+
+}
+
+async function toggleChatDictation() {
+    if (chatMediaRecorder && chatMediaRecorder.state === "recording") {
+        chatMediaRecorder.stop();
+        clearTimeout(chatDictateTimeout);
+        chatDictateButton.classList.remove("recording");
+        chatDictateButton.innerHTML =
+            '<span aria-hidden="true">✎</span> Processing...';
+        chatDictateButton.disabled = true;
+        return;
+    }
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+        setVoiceStatus("Dictation is not supported by this browser.", true);
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : "audio/webm";
+        chatMediaRecorder = new MediaRecorder(stream, {mimeType});
+        chatRecordedChunks = [];
+        chatRecordingMode = "dictate";
+
+        chatMediaRecorder.addEventListener("dataavailable", (event) => {
+            if (event.data.size > 0) chatRecordedChunks.push(event.data);
+        });
+
+        chatMediaRecorder.addEventListener("stop", async () => {
+            stream.getTracks().forEach(track => track.stop());
+            await transcribeChatRecording(
+                new Blob(chatRecordedChunks, {type: mimeType})
+            );
+        });
+
+        chatMediaRecorder.start();
+        chatDictateButton.classList.add("recording");
+        chatDictateButton.innerHTML =
+            '<span aria-hidden="true">■</span> Stop dictation';
+        setVoiceStatus("Dictating... tap stop when you finish.");
+        chatDictateTimeout = setTimeout(() => {
+            if (
+                chatMediaRecorder &&
+                chatMediaRecorder.state === "recording"
+            ) {
+                chatMediaRecorder.stop();
+            }
+        }, 30000);
     } catch (_error) {
         setVoiceStatus("Microphone access was denied.", true);
     }
