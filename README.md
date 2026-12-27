@@ -93,6 +93,7 @@ Users can:
 - General-purpose AI chat from the bottom AI icon
 - Server-side chat history to keep browser cookies small
 - Tamil, Hindi, Malayalam, Kannada, Telugu, and English voice support
+- Sarvam Dictate long-recording transcription
 - Detected voice language automatically controls AI and speech responses
 - Microphone recording with auto-detect, Tamil, and English modes
 - Contextual task assistant for each broken-down task

@@ -308,6 +308,43 @@ def transcribe_audio(audio_bytes, language_code="unknown", client=None):
     }
 
 
+def dictate_audio(audio_bytes, language_code="auto", client=None):
+    api_key = os.environ.get("SARVAM_API_KEY")
+    if not api_key:
+        raise SarvamConfigurationError(
+            "SARVAM_API_KEY is not configured on the server."
+        )
+
+    if language_code not in {"auto", *SUPPORTED_LANGUAGES}:
+        raise SarvamResponseError("Choose a supported language.")
+
+    if client is None:
+        client = SarvamAI(api_subscription_key=api_key)
+
+    response = client.dictate.transcribe(
+        file=("taskmate-dictate.webm", audio_bytes, "audio/webm"),
+        language_code=language_code,
+        mode="transcribe",
+        style={"preset": "clean"},
+    )
+
+    text = getattr(response, "text", "")
+    transcript = getattr(response, "transcript", "")
+    if not isinstance(text, str) or not text.strip():
+        text = transcript
+    if not isinstance(text, str) or not text.strip():
+        raise SarvamResponseError("Dictate returned empty text.")
+
+    return {
+        "transcript": text.strip(),
+        "raw_transcript": (
+            transcript.strip() if isinstance(transcript, str) else ""
+        ),
+        "language_code": getattr(response, "language_code", None),
+        "engine": "dictate",
+    }
+
+
 def synthesize_speech(text, language_code="en-IN", client=None):
     api_key = os.environ.get("SARVAM_API_KEY")
     if not api_key:

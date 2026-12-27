@@ -21,6 +21,7 @@ from services.sarvam import (
     SarvamResponseError,
     generate_task_chat,
     generate_task_plan,
+    dictate_audio,
     generate_general_chat,
     synthesize_speech,
     transcribe_audio,
@@ -224,6 +225,41 @@ def transcribe():
         ), 502
     except RequestError:
         return jsonify({"error": "Could not reach Saaras."}), 502
+
+    return jsonify(result)
+
+
+@ai_bp.route("/api/ai/dictate", methods=["POST"])
+def dictate():
+    if not session.get("user_id") and not session.get("is_guest"):
+        return jsonify({"error": "Authentication required."}), 401
+
+    audio = request.files.get("audio")
+    if audio is None:
+        return jsonify({"error": "Audio recording is required."}), 400
+
+    language_code = request.form.get("language_code", "auto")
+    if language_code not in {"auto", *SUPPORTED_LANGUAGES}:
+        return jsonify({"error": "Choose a supported language."}), 400
+
+    audio_bytes = audio.read()
+    if not audio_bytes:
+        return jsonify({"error": "The audio recording is empty."}), 400
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        return jsonify({"error": "Audio recording is too large."}), 400
+
+    try:
+        result = dictate_audio(audio_bytes, language_code)
+    except SarvamConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
+    except SarvamResponseError as error:
+        return jsonify({"error": str(error)}), 502
+    except ApiError as error:
+        return jsonify(
+            {"error": "Dictate rejected the request.", "status": error.status_code}
+        ), 502
+    except RequestError:
+        return jsonify({"error": "Could not reach Dictate."}), 502
 
     return jsonify(result)
 

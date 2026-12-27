@@ -5,9 +5,11 @@ const chatError = document.getElementById("chatError");
 const chatSubmit = document.getElementById("chatSubmit");
 const taskId = document.getElementById("taskId").value;
 const chatVoiceButton = document.getElementById("chatVoiceButton");
+const chatDictateButton = document.getElementById("chatDictateButton");
 const chatVoiceStatus = document.getElementById("chatVoiceStatus");
 let chatMediaRecorder = null;
 let chatRecordedChunks = [];
+let chatRecordingMode = "saaras";
 let detectedLanguage = "en-IN";
 
 function escapeHTML(value) {
@@ -45,6 +47,51 @@ async function toggleChatVoiceInput() {
         return;
     }
 
+    async function toggleChatDictation() {
+        if (chatMediaRecorder && chatMediaRecorder.state === "recording") {
+            chatMediaRecorder.stop();
+            chatDictateButton.classList.remove("recording");
+            chatDictateButton.innerHTML =
+                '<span aria-hidden="true">✎</span> Processing...';
+            chatDictateButton.disabled = true;
+            return;
+        }
+
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+            setVoiceStatus("Dictation is not supported by this browser.", true);
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+                ? "audio/webm;codecs=opus"
+                : "audio/webm";
+            chatMediaRecorder = new MediaRecorder(stream, {mimeType});
+            chatRecordedChunks = [];
+            chatRecordingMode = "dictate";
+
+            chatMediaRecorder.addEventListener("dataavailable", (event) => {
+                if (event.data.size > 0) chatRecordedChunks.push(event.data);
+            });
+
+            chatMediaRecorder.addEventListener("stop", async () => {
+                stream.getTracks().forEach(track => track.stop());
+                await transcribeChatRecording(
+                    new Blob(chatRecordedChunks, {type: mimeType})
+                );
+            });
+
+            chatMediaRecorder.start();
+            chatDictateButton.classList.add("recording");
+            chatDictateButton.innerHTML =
+                '<span aria-hidden="true">■</span> Stop dictation';
+            setVoiceStatus("Dictating... tap stop when you finish.");
+        } catch (_error) {
+            setVoiceStatus("Microphone access was denied.", true);
+        }
+    }
+
     if (!navigator.mediaDevices || !window.MediaRecorder) {
         setVoiceStatus("Voice input is not supported by this browser.", true);
         return;
@@ -69,6 +116,7 @@ async function toggleChatVoiceInput() {
         });
 
         chatMediaRecorder.start();
+        chatRecordingMode = "saaras";
         chatVoiceButton.classList.add("recording");
         chatVoiceButton.innerHTML =
             '<span aria-hidden="true">■</span> Stop recording';
@@ -87,7 +135,10 @@ async function transcribeChatRecording(recording) {
     );
 
     try {
-        const response = await fetch("/api/ai/transcribe", {
+        const endpoint = chatRecordingMode === "dictate"
+            ? "/api/ai/dictate"
+            : "/api/ai/transcribe";
+        const response = await fetch(endpoint, {
             method: "POST",
             headers: {
                 "X-CSRF-Token": document.querySelector(
@@ -112,13 +163,16 @@ async function transcribeChatRecording(recording) {
         setVoiceStatus("Unable to reach Saaras.", true);
     } finally {
         chatVoiceButton.disabled = false;
+        chatDictateButton.disabled = false;
         chatVoiceButton.classList.remove("recording");
+        chatDictateButton.classList.remove("recording");
         chatVoiceButton.innerHTML =
             '<span aria-hidden="true">●</span> Start voice input';
     }
 }
 
 chatVoiceButton.addEventListener("click", toggleChatVoiceInput);
+chatDictateButton.addEventListener("click", toggleChatDictation);
 
 chatForm.addEventListener("submit", async (event) => {
     event.preventDefault();

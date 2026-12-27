@@ -4,10 +4,12 @@ const chatMessages = document.getElementById("chatMessages");
 const chatError = document.getElementById("generalChatError");
 const chatSubmit = document.getElementById("generalChatSubmit");
 const voiceButton = document.getElementById("generalVoiceButton");
+const dictateButton = document.getElementById("generalDictateButton");
 const voiceStatus = document.getElementById("generalVoiceStatus");
 const voiceLanguage = document.getElementById("generalVoiceLanguage");
 let mediaRecorder = null;
 let recordedChunks = [];
+let recordingMode = "saaras";
 let detectedLanguage = "en-IN";
 
 function escapeHTML(value) {
@@ -45,6 +47,51 @@ async function toggleVoiceInput() {
         return;
     }
 
+    async function toggleDictation() {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+            mediaRecorder.stop();
+            dictateButton.classList.remove("recording");
+            dictateButton.innerHTML =
+                '<span aria-hidden="true">✎</span> Processing...';
+            dictateButton.disabled = true;
+            return;
+        }
+
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+            setVoiceStatus("Dictation is not supported by this browser.", true);
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+                ? "audio/webm;codecs=opus"
+                : "audio/webm";
+            mediaRecorder = new MediaRecorder(stream, {mimeType});
+            recordedChunks = [];
+            recordingMode = "dictate";
+
+            mediaRecorder.addEventListener("dataavailable", (event) => {
+                if (event.data.size > 0) recordedChunks.push(event.data);
+            });
+
+            mediaRecorder.addEventListener("stop", async () => {
+                stream.getTracks().forEach(track => track.stop());
+                await transcribeRecording(
+                    new Blob(recordedChunks, {type: mimeType})
+                );
+            });
+
+            mediaRecorder.start();
+            dictateButton.classList.add("recording");
+            dictateButton.innerHTML =
+                '<span aria-hidden="true">■</span> Stop dictation';
+            setVoiceStatus("Dictating... tap stop when you finish.");
+        } catch (_error) {
+            setVoiceStatus("Microphone access was denied.", true);
+        }
+    }
+
     if (!navigator.mediaDevices || !window.MediaRecorder) {
         setVoiceStatus("Voice input is not supported by this browser.", true);
         return;
@@ -70,6 +117,7 @@ async function toggleVoiceInput() {
         });
 
         mediaRecorder.start();
+        recordingMode = "saaras";
         voiceButton.classList.add("recording");
         voiceButton.innerHTML =
             '<span aria-hidden="true">■</span> Stop recording';
@@ -85,7 +133,10 @@ async function transcribeRecording(recording) {
     formData.append("language_code", voiceLanguage.value);
 
     try {
-        const response = await fetch("/api/ai/transcribe", {
+        const endpoint = recordingMode === "dictate"
+            ? "/api/ai/dictate"
+            : "/api/ai/transcribe";
+        const response = await fetch(endpoint, {
             method: "POST",
             headers: {
                 "X-CSRF-Token": document.querySelector(
@@ -109,13 +160,16 @@ async function transcribeRecording(recording) {
         setVoiceStatus("Unable to reach Saaras.", true);
     } finally {
         voiceButton.disabled = false;
+        dictateButton.disabled = false;
         voiceButton.classList.remove("recording");
+        dictateButton.classList.remove("recording");
         voiceButton.innerHTML =
             '<span aria-hidden="true">●</span> Start voice input';
     }
 }
 
 voiceButton.addEventListener("click", toggleVoiceInput);
+dictateButton.addEventListener("click", toggleDictation);
 
 chatForm.addEventListener("submit", async (event) => {
     event.preventDefault();

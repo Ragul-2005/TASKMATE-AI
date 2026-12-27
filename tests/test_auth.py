@@ -15,6 +15,7 @@ from services.sarvam import (
     generate_task_chat,
     generate_task_plan,
     generate_general_chat,
+    dictate_audio,
     synthesize_speech,
     transcribe_audio,
 )
@@ -629,6 +630,24 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(result["transcript"], "இன்று ஒரு வேலை செய்ய வேண்டும்")
         self.assertEqual(result["language_code"], "ta-IN")
 
+    def test_sarvam_service_dictates_audio(self):
+        response = SimpleNamespace(
+            text="Prepare the presentation clearly.",
+            transcript="prepare presentation",
+            language_code="en-IN",
+        )
+        client = SimpleNamespace(
+            dictate=SimpleNamespace(
+                transcribe=lambda **_kwargs: response
+            )
+        )
+
+        with patch.dict(os.environ, {"SARVAM_API_KEY": "test-key"}):
+            result = dictate_audio(b"audio", "en-IN", client=client)
+
+        self.assertEqual(result["transcript"], "Prepare the presentation clearly.")
+        self.assertEqual(result["engine"], "dictate")
+
     def test_sarvam_service_synthesizes_speech(self):
         response = SimpleNamespace(
             audios=["UklGRiQAAA..."]
@@ -827,6 +846,36 @@ class AuthFlowTests(unittest.TestCase):
             response.get_json()["transcript"],
             "Prepare presentation",
         )
+
+    def test_dictate_endpoint(self):
+        self.client.get("/login")
+        self.client.post(
+            "/guest",
+            data={"csrf_token": self._csrf()},
+            follow_redirects=True,
+        )
+
+        with patch(
+            "ai.dictate_audio",
+            return_value={
+                "transcript": "Prepare presentation",
+                "raw_transcript": "prepare presentation",
+                "language_code": "en-IN",
+                "engine": "dictate",
+            },
+        ):
+            response = self.client.post(
+                "/api/ai/dictate",
+                headers={"X-CSRF-Token": self._csrf()},
+                data={
+                    "language_code": "en-IN",
+                    "audio": (io.BytesIO(b"audio"), "recording.webm"),
+                },
+                content_type="multipart/form-data",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["engine"], "dictate")
 
     def test_speak_endpoint(self):
         self.client.get("/login")

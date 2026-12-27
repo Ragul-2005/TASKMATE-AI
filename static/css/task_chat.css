@@ -183,6 +183,12 @@ body {
     color: #ff8a9b;
 }
 
+.dictate-button {
+    grid-column: 1 / -1;
+    border-color: rgba(167, 139, 250, .45);
+    background: rgba(167, 139, 250, .10);
+}
+
 .voice-status {
     min-height: 16px;
     color: var(--muted);
