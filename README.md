@@ -114,6 +114,8 @@ Users can:
 - Profile streak with current/longest streak and monthly calendar
 - Achievement tracking
 - Mobile-first dark interface
+- Desktop website layout with sidebar navigation
+- Responsive mobile fallback for smaller screens
 - Web App Manifest and service worker
 
 ---

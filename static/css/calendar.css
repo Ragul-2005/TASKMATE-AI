@@ -298,6 +298,156 @@ body {
         padding: 20px 12px 130px;
     }
 
+    @media (min-width: 900px) {
+        .calendar-shell {
+            width: min(100%, 1320px);
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 24px;
+            margin: 0 auto;
+            padding: 44px 48px 60px 300px;
+        }
+
+        .back-button,
+        .calendar-header {
+            grid-column: 1 / -1;
+        }
+
+        .calendar-header h1 {
+            font-size: 48px;
+        }
+
+        .month-panel {
+            grid-column: 1 / 8;
+            margin-top: 4px;
+        }
+
+        .date-panel {
+            grid-column: 8 / 13;
+            margin-top: 4px;
+        }
+
+        .calendar-day {
+            min-height: 78px;
+        }
+
+        .bottom-nav {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            transform: none;
+            width: 240px;
+            max-width: none;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            gap: 10px;
+            padding: 34px 20px;
+            border-top: none;
+            border-right: 1px solid var(--border);
+        }
+
+        .bottom-nav::before {
+            content: "TASKMATE AI";
+            display: block;
+            margin: 8px 10px 32px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            width: 100%;
+            flex-direction: row;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            background: rgba(128, 85, 245, .14);
+        }
+    }
+
+    @media (min-width: 900px) {
+        .calendar-shell {
+            width: min(100%, 1320px);
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 24px;
+            margin: 0 auto;
+            padding: 44px 48px 60px 300px;
+        }
+
+        .back-button,
+        .calendar-header {
+            grid-column: 1 / -1;
+        }
+
+        .calendar-header h1 {
+            font-size: 48px;
+        }
+
+        .month-panel {
+            grid-column: 1 / 8;
+            margin-top: 4px;
+        }
+
+        .date-panel {
+            grid-column: 8 / 13;
+            margin-top: 4px;
+        }
+
+        .calendar-day {
+            min-height: 78px;
+        }
+
+        .bottom-nav {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            transform: none;
+            width: 240px;
+            max-width: none;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            gap: 10px;
+            padding: 34px 20px;
+            border-top: none;
+            border-right: 1px solid var(--border);
+        }
+
+        .bottom-nav::before {
+            content: "TASKMATE AI";
+            display: block;
+            margin: 8px 10px 32px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            width: 100%;
+            flex-direction: row;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            background: rgba(128, 85, 245, .14);
+        }
+    }
+
     .month-panel,
     .date-panel {
         padding: 14px;

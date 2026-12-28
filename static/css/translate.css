@@ -242,6 +242,128 @@ body {
         grid-template-columns: 1fr;
     }
 
+    @media (min-width: 900px) {
+        .translate-shell {
+            width: min(100%, 1320px);
+            margin: 0 auto;
+            padding: 44px 48px 60px 300px;
+        }
+
+        .translate-header h1 {
+            font-size: 48px;
+        }
+
+        .translation-card {
+            padding: 28px;
+        }
+
+        .text-grid textarea {
+            min-height: 280px;
+        }
+
+        .bottom-nav {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            transform: none;
+            width: 240px;
+            max-width: none;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            gap: 10px;
+            padding: 34px 20px;
+            border-top: none;
+            border-right: 1px solid var(--border);
+        }
+
+        .bottom-nav::before {
+            content: "TASKMATE AI";
+            display: block;
+            margin: 8px 10px 32px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            width: 100%;
+            flex-direction: row;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            background: rgba(128, 85, 245, .14);
+        }
+    }
+
+    @media (min-width: 900px) {
+        .translate-shell {
+            width: min(100%, 1320px);
+            margin: 0 auto;
+            padding: 44px 48px 60px 300px;
+        }
+
+        .translate-header h1 {
+            font-size: 48px;
+        }
+
+        .translation-card {
+            padding: 28px;
+        }
+
+        .text-grid textarea {
+            min-height: 280px;
+        }
+
+        .bottom-nav {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            transform: none;
+            width: 240px;
+            max-width: none;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            gap: 10px;
+            padding: 34px 20px;
+            border-top: none;
+            border-right: 1px solid var(--border);
+        }
+
+        .bottom-nav::before {
+            content: "TASKMATE AI";
+            display: block;
+            margin: 8px 10px 32px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            width: 100%;
+            flex-direction: row;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            background: rgba(128, 85, 245, .14);
+        }
+    }
+
     .language-row {
         grid-template-columns: 1fr 38px 1fr;
     }
