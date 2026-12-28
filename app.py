@@ -8,6 +8,7 @@ from flask import Flask, jsonify
 from auth import auth_bp
 from ai import ai_bp
 from database.db import close_db, init_db
+from friends import friends_bp
 from tasks import tasks_bp
 
 
@@ -37,6 +38,7 @@ def create_app(test_config=None):
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(ai_bp)
+    app.register_blueprint(friends_bp)
     app.register_blueprint(tasks_bp)
     app.teardown_appcontext(close_db)
 

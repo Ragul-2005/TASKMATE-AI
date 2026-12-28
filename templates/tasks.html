@@ -171,5 +171,8 @@
 </dialog>
 
 <script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+{% if session.get('user_id') %}
+<script src="{{ url_for('static', filename='js/friends.js') }}"></script>
+{% endif %}
 </body>
 </html>

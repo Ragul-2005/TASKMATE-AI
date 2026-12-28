@@ -5,6 +5,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#10101C">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Calendar | TASKMATE AI</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="stylesheet"
@@ -102,5 +103,8 @@
 </nav>
 
 <script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% if session.get('user_id') %}
+<script src="{{ url_for('static', filename='js/friends.js') }}"></script>
+{% endif %}
 </body>
 </html>

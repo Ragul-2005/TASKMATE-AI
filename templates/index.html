@@ -72,6 +72,42 @@
 
         </section>
 
+        {% if not is_guest %}
+        <section class="friends-section" id="friendsPanel"
+                 aria-labelledby="friendsTitle">
+            <div class="friends-heading">
+                <div>
+                    <p class="eyebrow">YOUR COMMUNITY</p>
+                    <h2 id="friendsTitle">Friends</h2>
+                </div>
+                <span class="friends-count" id="friendsCount">0 friends</span>
+            </div>
+
+            <form class="friend-add-form" id="friendAddForm">
+                <label for="friendEmail">Add a friend by email</label>
+                <div class="friend-add-controls">
+                    <input id="friendEmail" name="email" type="email"
+                           autocomplete="email" maxlength="254"
+                           placeholder="friend@example.com" required>
+                    <button type="submit" id="friendAddButton">Add friend</button>
+                </div>
+            </form>
+
+            <label class="presence-setting" for="showOnlineStatus">
+                <input id="showOnlineStatus" type="checkbox" checked>
+                <span>Show my online status to friends</span>
+            </label>
+            <p class="friends-note">
+                When turned off, friends won't see your online status or last seen.
+            </p>
+            <p class="friends-message" id="friendsMessage" role="status"
+               aria-live="polite"></p>
+            <div class="friends-list" id="friendsList" aria-live="polite">
+                <p class="friends-empty">Loading friends…</p>
+            </div>
+        </section>
+        {% endif %}
+
         <section class="ai-card">
             <div class="ai-label">✦ YOUR AI ASSISTANT</div>
 
@@ -357,6 +393,9 @@
 </dialog>
 
 <script src="/static/js/app.js"></script>
+{% if not is_guest %}
+<script src="{{ url_for('static', filename='js/friends.js') }}"></script>
+{% endif %}
 
 </body>
 </html>

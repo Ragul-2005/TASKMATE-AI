@@ -109,6 +109,104 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Guest", response.data)
 
+    def test_friends_presence_and_privacy(self):
+        self.client.get("/register")
+        self.client.post(
+            "/register",
+            data={
+                "csrf_token": self._csrf(),
+                "full_name": "First Friend",
+                "email": "first@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+
+        other_client = self.app.test_client()
+        other_client.get("/register")
+        with other_client.session_transaction() as other_session:
+            other_csrf = other_session["csrf_token"]
+        other_client.post(
+            "/register",
+            data={
+                "csrf_token": other_csrf,
+                "full_name": "Second Friend",
+                "email": "second@example.com",
+                "password": "password123",
+                "confirm_password": "password123",
+                "terms": "on",
+            },
+            follow_redirects=True,
+        )
+        with other_client.session_transaction() as other_session:
+            other_csrf = other_session["csrf_token"]
+
+        csrf = self._csrf()
+        added = self.client.post(
+            "/api/friends",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": " SECOND@example.com "},
+        )
+        self.assertEqual(added.status_code, 201)
+        duplicate = self.client.post(
+            "/api/friends",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "second@example.com"},
+        )
+        self.assertEqual(duplicate.status_code, 409)
+        self_add = self.client.post(
+            "/api/friends",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "first@example.com"},
+        )
+        self.assertEqual(self_add.status_code, 400)
+
+        other_client.post(
+            "/api/friends/presence/heartbeat",
+            headers={"X-CSRF-Token": other_csrf},
+        )
+        friends = self.client.get("/api/friends").get_json()["friends"]
+        self.assertEqual(len(friends), 1)
+        self.assertTrue(friends[0]["online"])
+        self.assertTrue(friends[0]["presence_visible"])
+
+        hidden = other_client.patch(
+            "/api/friends/presence",
+            headers={"X-CSRF-Token": other_csrf},
+            json={"show_online": False},
+        )
+        self.assertEqual(hidden.status_code, 200)
+        friend = self.client.get("/api/friends").get_json()["friends"][0]
+        self.assertFalse(friend["presence_visible"])
+        self.assertFalse(friend["online"])
+        self.assertIsNone(friend["last_seen"])
+
+        removed = self.client.delete(
+            f"/api/friends/{friend['id']}",
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(removed.status_code, 200)
+        self.assertEqual(self.client.get("/api/friends").get_json()["friends"], [])
+
+    def test_friends_api_rejects_guests_and_invalid_csrf(self):
+        self.client.get("/login")
+        self.client.post(
+            "/guest",
+            data={"csrf_token": self._csrf()},
+        )
+        self.client.get("/dashboard")
+        csrf = self._csrf()
+        rejected = self.client.get("/api/friends")
+        self.assertEqual(rejected.status_code, 403)
+
+        invalid_csrf = self.client.post(
+            "/api/friends/presence/heartbeat",
+            headers={"X-CSRF-Token": "invalid"},
+        )
+        self.assertEqual(invalid_csrf.status_code, 400)
+
     def test_duplicate_email_is_rejected_and_password_is_hashed(self):
         self.client.get("/register")
         data = {

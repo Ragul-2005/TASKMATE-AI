@@ -112,6 +112,8 @@ Users can:
 - 25-minute focus timer
 - Profile panel with personal details
 - Profile streak with current/longest streak and monthly calendar
+- Friends list with email-based adding, online/last-seen status, and an appear-offline option
+- Friends see online status after a 30-second heartbeat; inactive users appear offline after 90 seconds
 - Achievement tracking
 - Mobile-first dark interface
 - Desktop website layout with sidebar navigation
@@ -144,6 +146,7 @@ connects the application to a persistent PostgreSQL database.
 TaskMate_AI/
 ├── app.py                  # Flask application factory
 ├── auth.py                 # Authentication routes and session protection
+├── friends.py              # Friend connections and private online presence
 ├── ai.py                   # Sarvam AI API endpoint
 ├── tasks.py                # Task API and validation
 ├── services/

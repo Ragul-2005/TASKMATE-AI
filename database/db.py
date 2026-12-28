@@ -44,6 +44,24 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 CREATE INDEX IF NOT EXISTS idx_chat_messages_owner_conversation
     ON chat_messages(owner_key, conversation_key, id);
+
+CREATE TABLE IF NOT EXISTS friends (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_a_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_b_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (user_a_id < user_b_id),
+    UNIQUE (user_a_id, user_b_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_friends_user_a ON friends(user_a_id);
+CREATE INDEX IF NOT EXISTS idx_friends_user_b ON friends(user_b_id);
+
+CREATE TABLE IF NOT EXISTS user_presence (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    show_online INTEGER NOT NULL DEFAULT 1 CHECK (show_online IN (0, 1))
+);
 """
 
 POSTGRES_SCHEMA = """
@@ -85,6 +103,24 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 CREATE INDEX IF NOT EXISTS idx_chat_messages_owner_conversation
     ON chat_messages(owner_key, conversation_key, id);
+
+CREATE TABLE IF NOT EXISTS friends (
+    id SERIAL PRIMARY KEY,
+    user_a_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_b_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (user_a_id < user_b_id),
+    UNIQUE (user_a_id, user_b_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_friends_user_a ON friends(user_a_id);
+CREATE INDEX IF NOT EXISTS idx_friends_user_b ON friends(user_b_id);
+
+CREATE TABLE IF NOT EXISTS user_presence (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    show_online BOOLEAN NOT NULL DEFAULT TRUE
+);
 """
 
 
