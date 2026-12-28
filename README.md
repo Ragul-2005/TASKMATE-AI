@@ -113,6 +113,7 @@ Users can:
 - Profile panel with personal details
 - Profile streak with current/longest streak and monthly calendar
 - Friends list with email-based adding, online/last-seen status, and an appear-offline option
+- Private, persistent direct messages opened by clicking a friend's name
 - Friends see online status after a 30-second heartbeat; inactive users appear offline after 90 seconds
 - Achievement tracking
 - Mobile-first dark interface

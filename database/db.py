@@ -62,6 +62,21 @@ CREATE TABLE IF NOT EXISTS user_presence (
     last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     show_online INTEGER NOT NULL DEFAULT 1 CHECK (show_online IN (0, 1))
 );
+
+CREATE TABLE IF NOT EXISTS direct_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content TEXT NOT NULL CHECK (
+        length(content) <= 2000 AND length(trim(content)) > 0
+    ),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_direct_messages_sender_thread
+    ON direct_messages(sender_id, recipient_id, id);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_recipient_thread
+    ON direct_messages(recipient_id, sender_id, id);
 """
 
 POSTGRES_SCHEMA = """
@@ -121,6 +136,21 @@ CREATE TABLE IF NOT EXISTS user_presence (
     last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     show_online BOOLEAN NOT NULL DEFAULT TRUE
 );
+
+CREATE TABLE IF NOT EXISTS direct_messages (
+    id SERIAL PRIMARY KEY,
+    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content TEXT NOT NULL CHECK (
+        length(content) <= 2000 AND length(trim(content)) > 0
+    ),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_direct_messages_sender_thread
+    ON direct_messages(sender_id, recipient_id, id);
+CREATE INDEX IF NOT EXISTS idx_direct_messages_recipient_thread
+    ON direct_messages(recipient_id, sender_id, id);
 """
 
 

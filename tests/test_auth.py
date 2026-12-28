@@ -163,6 +163,53 @@ class AuthFlowTests(unittest.TestCase):
         )
         self.assertEqual(self_add.status_code, 400)
 
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'id="friendChatDialog"', dashboard.data)
+        self.assertIn(b'id="friendChatForm"', dashboard.data)
+
+        friend_id = self.client.get("/api/friends").get_json()["friends"][0]["id"]
+        blank_message = self.client.post(
+            f"/api/friends/{friend_id}/messages",
+            headers={"X-CSRF-Token": csrf},
+            json={"content": "   "},
+        )
+        self.assertEqual(blank_message.status_code, 400)
+        long_message = self.client.post(
+            f"/api/friends/{friend_id}/messages",
+            headers={"X-CSRF-Token": csrf},
+            json={"content": "a" * 2001},
+        )
+        self.assertEqual(long_message.status_code, 400)
+
+        sent = self.client.post(
+            f"/api/friends/{friend_id}/messages",
+            headers={"X-CSRF-Token": csrf},
+            json={"content": "Want to study this topic together?"},
+        )
+        self.assertEqual(sent.status_code, 201)
+        first_message = sent.get_json()["message"]
+        received = other_client.get(
+            f"/api/friends/{first_message['sender_id']}/messages"
+        )
+        self.assertEqual(
+            received.get_json()["messages"][0]["content"],
+            "Want to study this topic together?",
+        )
+        self.assertFalse(received.get_json()["messages"][0]["mine"])
+
+        reply = other_client.post(
+            f"/api/friends/{first_message['sender_id']}/messages",
+            headers={"X-CSRF-Token": other_csrf},
+            json={"content": "Sure, let's do it!"},
+        )
+        self.assertEqual(reply.status_code, 201)
+        new_messages = self.client.get(
+            f"/api/friends/{friend_id}/messages"
+            f"?after_id={first_message['id']}"
+        ).get_json()["messages"]
+        self.assertEqual(len(new_messages), 1)
+        self.assertFalse(new_messages[0]["mine"])
+
         other_client.post(
             "/api/friends/presence/heartbeat",
             headers={"X-CSRF-Token": other_csrf},
@@ -189,6 +236,10 @@ class AuthFlowTests(unittest.TestCase):
         )
         self.assertEqual(removed.status_code, 200)
         self.assertEqual(self.client.get("/api/friends").get_json()["friends"], [])
+        self.assertEqual(
+            self.client.get(f"/api/friends/{friend_id}/messages").status_code,
+            404,
+        )
 
     def test_friends_api_rejects_guests_and_invalid_csrf(self):
         self.client.get("/login")

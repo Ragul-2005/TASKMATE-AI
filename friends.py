@@ -10,6 +10,8 @@ from database.models import get_user_by_email
 
 friends_bp = Blueprint("friends", __name__)
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+MAX_MESSAGE_LENGTH = 2000
+MAX_MESSAGES_PER_FETCH = 100
 
 
 @friends_bp.before_request
@@ -40,6 +42,30 @@ def _presence_payload(row):
         "presence_visible": visible,
         "online": visible and bool(row["online"]),
         "last_seen": last_seen if visible else None,
+    }
+
+
+def _are_friends(db, user_id, friend_id):
+    user_a_id, user_b_id = sorted((user_id, friend_id))
+    return db.execute(
+        """
+        SELECT 1 FROM friends
+        WHERE user_a_id = ? AND user_b_id = ?
+        """,
+        (user_a_id, user_b_id),
+    ).fetchone() is not None
+
+
+def _message_payload(row, user_id):
+    created_at = row["created_at"]
+    if hasattr(created_at, "isoformat"):
+        created_at = created_at.isoformat()
+    return {
+        "id": row["id"],
+        "sender_id": row["sender_id"],
+        "mine": int(row["sender_id"]) == user_id,
+        "content": row["content"],
+        "created_at": created_at,
     }
 
 
@@ -146,6 +172,97 @@ def remove_friend(friend_id):
     if cursor.rowcount == 0:
         return jsonify({"error": "Friend not found."}), 404
     return jsonify({"message": "Friend removed."})
+
+
+@friends_bp.route(
+    "/api/friends/<int:friend_id>/messages", methods=["GET", "POST"]
+)
+def friend_messages(friend_id):
+    user_id = _current_user_id()
+    if user_id is None:
+        return jsonify({"error": "Sign in with an account to chat."}), 403
+
+    db = get_db()
+    if friend_id == user_id or not _are_friends(db, user_id, friend_id):
+        return jsonify({"error": "You can only chat with a friend."}), 404
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"error": "Enter a message."}), 400
+        content = payload.get("content", "")
+        if not isinstance(content, str):
+            return jsonify({"error": "Enter a valid message."}), 400
+        content = content.strip()
+        if not content:
+            return jsonify({"error": "Enter a message before sending."}), 400
+        if len(content) > MAX_MESSAGE_LENGTH:
+            return jsonify(
+                {"error": "Messages must be 2000 characters or fewer."}
+            ), 400
+
+        cursor = db.execute(
+            """
+            INSERT INTO direct_messages (sender_id, recipient_id, content)
+            VALUES (?, ?, ?)
+            RETURNING id, sender_id, recipient_id, content, created_at
+            """,
+            (user_id, friend_id, content),
+        )
+        message = cursor.fetchone()
+        db.commit()
+        return jsonify({"message": _message_payload(message, user_id)}), 201
+
+    try:
+        after_id = int(request.args.get("after_id", "0"))
+    except ValueError:
+        return jsonify({"error": "Invalid message cursor."}), 400
+    if after_id < 0:
+        return jsonify({"error": "Invalid message cursor."}), 400
+
+    if after_id:
+        rows = db.execute(
+            """
+            SELECT id, sender_id, content, created_at
+            FROM direct_messages
+            WHERE id > ?
+              AND ((sender_id = ? AND recipient_id = ?)
+                OR (sender_id = ? AND recipient_id = ?))
+            ORDER BY id ASC
+            LIMIT ?
+            """,
+            (
+                after_id,
+                user_id,
+                friend_id,
+                friend_id,
+                user_id,
+                MAX_MESSAGES_PER_FETCH,
+            ),
+        ).fetchall()
+    else:
+        rows = db.execute(
+            """
+            SELECT id, sender_id, content, created_at
+            FROM direct_messages
+            WHERE (sender_id = ? AND recipient_id = ?)
+               OR (sender_id = ? AND recipient_id = ?)
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (
+                user_id,
+                friend_id,
+                friend_id,
+                user_id,
+                MAX_MESSAGES_PER_FETCH,
+            ),
+        ).fetchall()
+        rows.reverse()
+
+    return jsonify(
+        {"messages": [_message_payload(row, user_id) for row in rows]}
+    )
 
 
 @friends_bp.route("/api/friends/presence", methods=["PATCH"])

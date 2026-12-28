@@ -268,10 +268,25 @@ body {
 }
 
 .friend-name {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
     overflow: hidden;
     font-size: 12px;
+    font-weight: 700;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+    cursor: pointer;
+}
+
+.friend-name:hover,
+.friend-name:focus-visible {
+    color: #c5b6ff;
+    outline-color: #a78bfa;
 }
 
 .friend-presence {
@@ -312,6 +327,170 @@ body {
     padding: 12px 0 2px;
     color: #aaa5bd;
     font-size: 12px;
+}
+
+.friend-chat-dialog {
+    width: min(94vw, 620px);
+    max-height: 88vh;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #40384f;
+    border-radius: 22px;
+    background: #1c1b2b;
+    color: #ffffff;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .55);
+}
+
+.friend-chat-dialog::backdrop {
+    background: rgba(8, 8, 15, .78);
+    backdrop-filter: blur(5px);
+}
+
+.friend-chat-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+    padding: 22px;
+}
+
+.friend-chat-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding-right: 44px;
+}
+
+.friend-chat-header h2 {
+    margin-top: 5px;
+    font-size: 20px;
+}
+
+.friend-chat-header .profile-close {
+    top: 0;
+    right: 0;
+}
+
+.friend-chat-status {
+    min-height: 18px;
+    margin-top: 10px;
+    color: #aaa5bd;
+    font-size: 11px;
+}
+
+.friend-chat-status.error {
+    color: #ff8a9b;
+}
+
+.friend-chat-messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 220px;
+    max-height: 52vh;
+    margin-top: 12px;
+    padding: 14px;
+    overflow-y: auto;
+    border: 1px solid #302c44;
+    border-radius: 15px;
+    background: #141320;
+}
+
+.friend-message {
+    align-self: flex-start;
+    max-width: min(86%, 440px);
+    padding: 10px 12px;
+    border: 1px solid #39314f;
+    border-radius: 14px 14px 14px 4px;
+    background: #242235;
+    overflow-wrap: anywhere;
+}
+
+.friend-message.mine {
+    align-self: flex-end;
+    border-color: rgba(128, 85, 245, .5);
+    border-radius: 14px 14px 4px 14px;
+    background: rgba(128, 85, 245, .2);
+}
+
+.friend-message-sender {
+    display: block;
+    margin-bottom: 5px;
+    color: #c5b6ff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.friend-message p {
+    color: #f1eef8;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.friend-message time {
+    display: block;
+    margin-top: 6px;
+    color: #aaa5bd;
+    font-size: 9px;
+    text-align: right;
+}
+
+.friend-chat-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.friend-chat-form textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    max-height: 120px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid #39314f;
+    border-radius: 12px;
+    outline: none;
+    background: #141320;
+    color: #ffffff;
+    font: inherit;
+    font-size: 13px;
+}
+
+.friend-chat-form textarea:focus {
+    border-color: #8055f5;
+}
+
+.friend-chat-form button {
+    min-height: 46px;
+    padding: 0 17px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #8055f5, #6b42e8);
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.friend-chat-form button:disabled {
+    cursor: wait;
+    opacity: .6;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
 }
 
 .ai-card {
