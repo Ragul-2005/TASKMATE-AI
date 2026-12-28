@@ -119,7 +119,7 @@ input {
     outline: none;
     background: #141320;
     color: var(--text);
-    transition: border-color .2s, box-shadow .2s, transform .2s;
+    transition: border-color .2s, box-shadow .2s;
 }
 
 .field input:focus {
@@ -216,11 +216,6 @@ a {
     transform: translateY(-2px);
 }
 
-.primary-button:active,
-.secondary-button:active {
-    transform: translateY(0);
-}
-
 .divider {
     display: flex;
     align-items: center;
@@ -295,206 +290,6 @@ a {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    * {
-        animation: none !important;
-        transition: none !important;
-    }
-
-    @media (min-width: 900px) {
-        .auth-shell {
-            padding: 48px;
-        }
-
-        .auth-card {
-            width: min(980px, calc(100% - 48px));
-            display: grid;
-            grid-template-columns: 0.85fr 1.2fr;
-            column-gap: 56px;
-            padding: 44px 48px;
-        }
-
-        .auth-card > .brand {
-            grid-column: 1;
-            grid-row: 1;
-        }
-
-        .auth-card > .intro {
-            grid-column: 1;
-            grid-row: 2;
-            margin: 36px 0 0;
-        }
-
-        .auth-card > .auth-form {
-            grid-column: 2;
-            grid-row: 1 / span 5;
-            align-self: center;
-        }
-
-        .auth-card > .alert {
-            grid-column: 2;
-            grid-row: 2;
-        }
-
-        .auth-card > .divider,
-        .auth-card > form:not(.auth-form),
-        .auth-card > .auth-switch {
-            grid-column: 2;
-        }
-
-        .auth-card > .divider {
-            grid-row: 5;
-        }
-
-        .auth-card > form:not(.auth-form) {
-            grid-row: 6;
-        }
-
-        .auth-card > .auth-switch {
-            grid-row: 7;
-        }
-
-        .intro h1 {
-            font-size: 46px;
-        }
-
-        .intro p:not(.eyebrow) {
-            max-width: 330px;
-            font-size: 15px;
-        }
-    }
-
-    @media (min-width: 900px) {
-        .auth-shell {
-            padding: 48px;
-        }
-
-        .auth-card {
-            width: min(980px, calc(100% - 48px));
-            display: grid;
-            grid-template-columns: 0.85fr 1.2fr;
-            column-gap: 56px;
-            padding: 44px 48px;
-        }
-
-        .auth-card > .brand {
-            grid-column: 1;
-            grid-row: 1;
-            align-self: start;
-        }
-
-        .auth-card > .intro {
-            grid-column: 1;
-            grid-row: 2;
-            align-self: start;
-            margin: 36px 0 0;
-        }
-
-        .auth-card > .auth-form {
-            grid-column: 2;
-            grid-row: 1 / span 5;
-            align-self: center;
-        }
-
-        .auth-card > .alert {
-            grid-column: 2;
-            grid-row: 2;
-        }
-
-        .auth-card > .divider,
-        .auth-card > form:not(.auth-form),
-        .auth-card > .auth-switch {
-            grid-column: 2;
-        }
-
-        .auth-card > .divider {
-            grid-row: 5;
-        }
-
-        .auth-card > form:not(.auth-form) {
-            grid-row: 6;
-        }
-
-        .auth-card > .auth-switch {
-            grid-row: 7;
-        }
-
-        .intro h1 {
-            font-size: 46px;
-        }
-
-        .intro p:not(.eyebrow) {
-            max-width: 330px;
-            font-size: 15px;
-        }
-    }
-
-    @media (min-width: 900px) {
-        .auth-shell {
-            padding: 48px;
-        }
-
-        .auth-card {
-            width: min(980px, calc(100% - 48px));
-            display: grid;
-            grid-template-columns: 0.85fr 1.2fr;
-            column-gap: 56px;
-            padding: 44px 48px;
-        }
-
-        .auth-card > .brand {
-            grid-column: 1;
-            grid-row: 1;
-            align-self: start;
-        }
-
-        .auth-card > .intro {
-            grid-column: 1;
-            grid-row: 2;
-            align-self: start;
-            margin: 36px 0 0;
-        }
-
-        .auth-card > .auth-form {
-            grid-column: 2;
-            grid-row: 1 / span 5;
-            align-self: center;
-        }
-
-        .auth-card > .alert {
-            grid-column: 2;
-            grid-row: 2;
-        }
-
-        .auth-card > .divider,
-        .auth-card > form:not(.auth-form),
-        .auth-card > .auth-switch {
-            grid-column: 2;
-        }
-
-        .auth-card > .divider {
-            grid-row: 5;
-        }
-
-        .auth-card > form:not(.auth-form) {
-            grid-row: 6;
-        }
-
-        .auth-card > .auth-switch {
-            grid-row: 7;
-        }
-
-        .intro h1 {
-            font-size: 46px;
-        }
-
-        .intro p:not(.eyebrow) {
-            max-width: 330px;
-            font-size: 15px;
-        }
-    }
-}
-
 @media (min-width: 900px) {
     .auth-shell {
         padding: 48px;
@@ -504,48 +299,52 @@ a {
         width: min(980px, calc(100% - 48px));
         display: grid;
         grid-template-columns: 0.85fr 1.2fr;
+        grid-template-rows: repeat(7, auto);
         column-gap: 56px;
+        row-gap: 16px;
         padding: 44px 48px;
     }
 
     .auth-card > .brand {
         grid-column: 1;
         grid-row: 1;
+        align-self: start;
     }
 
     .auth-card > .intro {
         grid-column: 1;
         grid-row: 2;
+        align-self: start;
         margin: 36px 0 0;
+    }
+
+    .auth-card > .alert {
+        grid-column: 1;
+        grid-row: 3;
+        margin: 0;
     }
 
     .auth-card > .auth-form {
         grid-column: 2;
-        grid-row: 1 / span 5;
-        align-self: center;
-    }
-
-    .auth-card > .alert {
-        grid-column: 2;
-        grid-row: 2;
-    }
-
-    .auth-card > .divider,
-    .auth-card > form:not(.auth-form),
-    .auth-card > .auth-switch {
-        grid-column: 2;
+        grid-row: 1 / span 4;
+        align-self: start;
     }
 
     .auth-card > .divider {
+        grid-column: 2;
         grid-row: 5;
+        margin: 0;
     }
 
     .auth-card > form:not(.auth-form) {
+        grid-column: 2;
         grid-row: 6;
     }
 
     .auth-card > .auth-switch {
+        grid-column: 2;
         grid-row: 7;
+        margin: 0;
     }
 
     .intro h1 {
@@ -555,5 +354,12 @@ a {
     .intro p:not(.eyebrow) {
         max-width: 330px;
         font-size: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
     }
 }
