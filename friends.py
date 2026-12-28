@@ -1,11 +1,19 @@
 import hmac
 import re
 
-from flask import Blueprint, jsonify, request, session
+from flask import (
+    Blueprint,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from auth import csrf_token
 from database.db import IntegrityError, get_db
-from database.models import get_user_by_email
+from database.models import get_user_by_email, get_user_by_id
 
 
 friends_bp = Blueprint("friends", __name__)
@@ -67,6 +75,21 @@ def _message_payload(row, user_id):
         "content": row["content"],
         "created_at": created_at,
     }
+
+
+@friends_bp.route("/friends")
+def friends_page():
+    user_id = _current_user_id()
+    if user_id is None:
+        if session.get("is_guest"):
+            return redirect(url_for("auth.dashboard"))
+        return redirect(url_for("auth.login"))
+
+    user = get_user_by_id(user_id)
+    if user is None:
+        session.clear()
+        return redirect(url_for("auth.login"))
+    return render_template("friends.html", user_name=user["full_name"])
 
 
 @friends_bp.route("/api/friends", methods=["GET", "POST"])

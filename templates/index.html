@@ -72,42 +72,6 @@
 
         </section>
 
-        {% if not is_guest %}
-        <section class="friends-section" id="friendsPanel"
-                 aria-labelledby="friendsTitle">
-            <div class="friends-heading">
-                <div>
-                    <p class="eyebrow">YOUR COMMUNITY</p>
-                    <h2 id="friendsTitle">Friends</h2>
-                </div>
-                <span class="friends-count" id="friendsCount">0 friends</span>
-            </div>
-
-            <form class="friend-add-form" id="friendAddForm">
-                <label for="friendEmail">Add a friend by email</label>
-                <div class="friend-add-controls">
-                    <input id="friendEmail" name="email" type="email"
-                           autocomplete="email" maxlength="254"
-                           placeholder="friend@example.com" required>
-                    <button type="submit" id="friendAddButton">Add friend</button>
-                </div>
-            </form>
-
-            <label class="presence-setting" for="showOnlineStatus">
-                <input id="showOnlineStatus" type="checkbox" checked>
-                <span>Show my online status to friends</span>
-            </label>
-            <p class="friends-note">
-                When turned off, friends won't see your online status or last seen.
-            </p>
-            <p class="friends-message" id="friendsMessage" role="status"
-               aria-live="polite"></p>
-            <div class="friends-list" id="friendsList" aria-live="polite">
-                <p class="friends-empty">Loading friends…</p>
-            </div>
-        </section>
-        {% endif %}
-
         <section class="ai-card">
             <div class="ai-label">✦ YOUR AI ASSISTANT</div>
 
@@ -180,6 +144,13 @@
             <span>▦</span>
             Calendar
         </button>
+
+        {% if not is_guest %}
+        <a class="nav-item" href="{{ url_for('friends.friends_page') }}">
+            <span>♧</span>
+            Friends
+        </a>
+        {% endif %}
 
         <button class="nav-item"
                 onclick="window.location.href='/translate'">
@@ -390,33 +361,6 @@
             </div>
         </section>
     </div>
-</dialog>
-
-<dialog class="friend-chat-dialog" id="friendChatDialog"
-        aria-labelledby="friendChatTitle">
-    <section class="friend-chat-panel">
-        <header class="friend-chat-header">
-            <div>
-                <p class="eyebrow">PRIVATE CHAT</p>
-                <h2 id="friendChatTitle"></h2>
-            </div>
-            <button class="profile-close" id="friendChatClose"
-                    type="button" aria-label="Close chat">&times;</button>
-        </header>
-        <p class="friend-chat-status" id="friendChatStatus" role="status">
-            Messages are visible only to you and your friend.
-        </p>
-        <div class="friend-chat-messages" id="friendChatMessages"
-             aria-live="polite" aria-relevant="additions text">
-            <p class="friends-empty">Open a friend to start chatting.</p>
-        </div>
-        <form class="friend-chat-form" id="friendChatForm">
-            <label class="sr-only" for="friendChatInput">Message</label>
-            <textarea id="friendChatInput" maxlength="2000" rows="2"
-                      placeholder="Write a message…" required></textarea>
-            <button type="submit" id="friendChatSend">Send</button>
-        </form>
-    </section>
 </dialog>
 
 <script src="/static/js/app.js"></script>

@@ -164,8 +164,12 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(self_add.status_code, 400)
 
         dashboard = self.client.get("/dashboard")
-        self.assertIn(b'id="friendChatDialog"', dashboard.data)
-        self.assertIn(b'id="friendChatForm"', dashboard.data)
+        self.assertNotIn(b'id="friendsPanel"', dashboard.data)
+        friends_page = self.client.get("/friends")
+        self.assertEqual(friends_page.status_code, 200)
+        self.assertIn(b'id="friendsPanel"', friends_page.data)
+        self.assertIn(b'id="friendChatDialog"', friends_page.data)
+        self.assertIn(b'id="friendChatForm"', friends_page.data)
 
         friend_id = self.client.get("/api/friends").get_json()["friends"][0]["id"]
         blank_message = self.client.post(
@@ -257,6 +261,11 @@ class AuthFlowTests(unittest.TestCase):
             headers={"X-CSRF-Token": "invalid"},
         )
         self.assertEqual(invalid_csrf.status_code, 400)
+
+    def test_friends_page_requires_a_registered_account(self):
+        response = self.client.get("/friends")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
 
     def test_duplicate_email_is_rejected_and_password_is_hashed(self):
         self.client.get("/register")

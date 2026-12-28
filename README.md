@@ -112,7 +112,7 @@ Users can:
 - 25-minute focus timer
 - Profile panel with personal details
 - Profile streak with current/longest streak and monthly calendar
-- Friends list with email-based adding, online/last-seen status, and an appear-offline option
+- Dedicated Friends tab with email-based adding, online/last-seen status, and an appear-offline option
 - Private, persistent direct messages opened by clicking a friend's name
 - Friends see online status after a 30-second heartbeat; inactive users appear offline after 90 seconds
 - Achievement tracking
@@ -163,6 +163,7 @@ TaskMate_AI/
 │   ├── register.html
 │   ├── forgot_password.html
 │   ├── index.html
+│   ├── friends.html
 │   ├── tasks.html
 │   ├── calendar.html
 │   └── task_chat.html
