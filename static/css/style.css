@@ -553,6 +553,18 @@ body {
     cursor: pointer;
 }
 
+.ai-card .decision-launch-button {
+    display: block;
+    margin-top: 12px;
+    padding: 11px 2px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
 .tasks-section {
     margin-top: 35px;
 }
@@ -792,7 +804,24 @@ body {
     color: #ffffff;
 }
 
+.decision-dialog {
+    width: min(92%, 440px);
+    max-height: 90vh;
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid #40384f;
+    border-radius: 24px;
+    background: #1c1b2b;
+    color: #ffffff;
+}
+
 .ai-dialog::backdrop {
+    background: rgba(8, 8, 15, .78);
+    backdrop-filter: blur(5px);
+}
+
+.decision-dialog::backdrop {
     background: rgba(8, 8, 15, .78);
     backdrop-filter: blur(5px);
 }
@@ -802,6 +831,108 @@ body {
     display: grid;
     gap: 12px;
     padding: 24px;
+}
+
+.decision-form {
+    position: relative;
+    display: grid;
+    gap: 12px;
+    padding: 24px;
+}
+
+.decision-form h2 {
+    margin-top: 5px;
+}
+
+.decision-form label {
+    margin-top: 6px;
+    color: #c2bccf;
+    font-size: 12px;
+}
+
+.decision-form input {
+    min-height: 48px;
+    padding: 0 13px;
+    border: 1px solid #39314f;
+    border-radius: 12px;
+    background: #141320;
+    color: #ffffff;
+}
+
+.decision-form input:focus {
+    outline: 1px solid #8055f5;
+}
+
+.decision-status {
+    min-height: 18px;
+    color: #ff8a9b;
+    font-size: 11px;
+}
+
+.decision-result {
+    display: grid;
+    gap: 11px;
+    margin-top: 8px;
+    padding-top: 18px;
+    border-top: 1px solid #39314f;
+}
+
+.decision-result h3 {
+    font-size: 19px;
+    line-height: 1.4;
+}
+
+.decision-explanation,
+.decision-note {
+    color: #c2bccf;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.decision-options {
+    display: grid;
+    gap: 12px;
+    margin: 4px 0;
+}
+
+.decision-option {
+    display: grid;
+    gap: 6px;
+}
+
+.decision-option-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: #d8d3e6;
+    font-size: 12px;
+}
+
+.decision-option-heading span:first-child {
+    overflow-wrap: anywhere;
+}
+
+.decision-option-heading strong {
+    flex-shrink: 0;
+    color: #c1aaff;
+}
+
+.decision-option-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #302c44;
+}
+
+.decision-option-fill {
+    width: var(--option-probability);
+    height: 100%;
+    border-radius: inherit;
+    background: #8055f5;
+}
+
+.decision-option.selected .decision-option-heading {
+    color: #ffffff;
 }
 
 .ai-dialog-close {
