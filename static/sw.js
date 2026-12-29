@@ -1,6 +1,6 @@
 self.addEventListener("install", (event) => {
     event.waitUntil(
-        caches.open("taskmate-v4").then((cache) =>
+        caches.open("taskmate-v5").then((cache) =>
             cache.addAll([
                 "/static/css/auth.css",
                 "/static/css/style.css",
@@ -29,7 +29,7 @@ self.addEventListener("activate", (event) => {
         caches.keys().then((keys) =>
             Promise.all(
                 keys
-                    .filter((key) => key !== "taskmate-v4")
+                    .filter((key) => key !== "taskmate-v5")
                     .map((key) => caches.delete(key))
             )
         )
@@ -54,7 +54,7 @@ self.addEventListener("fetch", (event) => {
                         event.request.url.startsWith(self.location.origin)
                     ) {
                         const copy = response.clone();
-                        caches.open("taskmate-v4").then((cache) =>
+                        caches.open("taskmate-v5").then((cache) =>
                             cache.put(event.request, copy)
                         );
                     }

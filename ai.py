@@ -21,7 +21,6 @@ from services.sarvam import (
     SarvamResponseError,
     generate_task_chat,
     generate_task_plan,
-    recommend_next_task,
     identify_text_language,
     dictate_audio,
     generate_general_chat,
@@ -35,7 +34,6 @@ from database.models import (
     append_chat_message,
     get_chat_history,
     get_task_by_id,
-    get_tasks_for_user,
 )
 
 
@@ -143,56 +141,6 @@ def create_plan():
         return jsonify({"error": "Could not reach Sarvam AI."}), 502
 
     return jsonify(plan)
-
-
-@ai_bp.route("/api/ai/decide-next-task", methods=["POST"])
-def decide_next_task():
-    user_id = session.get("user_id")
-    if not user_id and not session.get("is_guest"):
-        return jsonify({"error": "Authentication required."}), 401
-
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        return jsonify({"error": "Provide the available focus time."}), 400
-    available_minutes = payload.get("available_minutes")
-    if (
-        isinstance(available_minutes, bool)
-        or not isinstance(available_minutes, int)
-        or not 5 <= available_minutes <= 480
-    ):
-        return jsonify(
-            {"error": "Available time must be between 5 and 480 minutes."}
-        ), 400
-
-    tasks = (
-        get_tasks_for_user(user_id)
-        if user_id
-        else session.get("guest_tasks", [])
-    )
-    pending_tasks = [task for task in tasks if not task.get("completed")]
-    if not pending_tasks:
-        return jsonify(
-            {"error": "Add a pending task before asking Prism to choose."}
-        ), 400
-    if len(pending_tasks) > 254:
-        return jsonify(
-            {"error": "Prism can compare up to 254 pending tasks at a time."}
-        ), 400
-
-    try:
-        decision = recommend_next_task(pending_tasks, available_minutes)
-    except SarvamConfigurationError as error:
-        return jsonify({"error": str(error)}), 503
-    except SarvamResponseError as error:
-        return jsonify({"error": str(error)}), 502
-    except ApiError as error:
-        return jsonify(
-            {"error": "Sarvam rejected the request.", "status": error.status_code}
-        ), 502
-    except RequestError:
-        return jsonify({"error": "Could not reach Sarvam AI."}), 502
-
-    return jsonify(decision)
 
 
 @ai_bp.route("/api/ai/translate", methods=["POST"])

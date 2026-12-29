@@ -86,10 +86,6 @@
                     onclick="showAssistant()">
                 Talk to TASKMATE →
             </button>
-            <button class="decision-launch-button" type="button"
-                    onclick="showDecisionAssistant()">
-                Decide my next task
-            </button>
         </section>
 
         <section class="tasks-section">
@@ -222,48 +218,6 @@
                 Add Plan to My Tasks
             </button>
         </div>
-    </form>
-</dialog>
-
-<dialog class="decision-dialog" id="decisionDialog"
-        aria-labelledby="decisionDialogTitle">
-    <form class="decision-form" id="decisionForm">
-        <button class="ai-dialog-close" id="decisionDialogClose"
-                type="button" aria-label="Close task decision">&times;</button>
-        <p class="eyebrow">SARVAM PRISM + 105B</p>
-        <h2 id="decisionDialogTitle">Decide my next task</h2>
-        <p class="ai-description">
-            Prism compares your pending tasks using priority, deadlines,
-            estimated time, and the focus time you have available.
-        </p>
-
-        <label for="decisionAvailableMinutes">Available focus time (minutes)</label>
-        <input id="decisionAvailableMinutes" type="number"
-               min="5" max="480" step="5" value="60" required>
-
-        <p class="decision-status" id="decisionStatus"
-           role="status" aria-live="polite"></p>
-        <button class="ai-submit" id="decisionSubmit" type="submit">
-            Decide my next task
-        </button>
-
-        <section class="decision-result" id="decisionResult" hidden
-                 aria-labelledby="decisionResultTitle">
-            <p class="eyebrow">PRISM RECOMMENDATION</p>
-            <h3 id="decisionResultTitle"></h3>
-            <p class="decision-explanation" id="decisionExplanation"></p>
-            <div class="decision-options" id="decisionOptions"
-                 aria-label="Probability for each option"></div>
-            <p class="decision-note">
-                Probabilities are guidance, not guarantees. Your tasks won't
-                change unless you choose to act. Starting focus uses the
-                existing 25-minute timer; the time above guides Prism's choice.
-            </p>
-            <button class="ai-add-plan" id="decisionFocusButton"
-                    type="button" hidden>
-                Start a focus session
-            </button>
-        </section>
     </form>
 </dialog>
 

@@ -141,24 +141,12 @@ function showAssistant() {
     if (dialog) dialog.showModal();
 }
 
-function showDecisionAssistant() {
-    const dialog = document.getElementById("decisionDialog");
-    if (dialog) {
-        document.getElementById("decisionStatus").textContent = "";
-        document.getElementById("decisionResult").hidden = true;
-        recommendedTask = null;
-        dialog.showModal();
-    }
-}
-
-function startFocus(taskTitle = null) {
+function startFocus() {
     const timer = document.getElementById("focusTimer");
     const status = document.getElementById("focusStatus");
     const button = document.getElementById("focusButton");
 
     if (!timer || !status || !button) return;
-    if (taskTitle) focusTaskTitle = taskTitle;
-
     if (focusInterval) {
         clearInterval(focusInterval);
         focusInterval = null;
@@ -174,9 +162,7 @@ function startFocus(taskTitle = null) {
         focusSeconds = 25 * 60;
     }
 
-    status.textContent = focusTaskTitle
-        ? `Focusing on ${focusTaskTitle}`
-        : "Focus session in progress";
+    status.textContent = "Focus session in progress";
     button.textContent = "Pause Focus Session";
     updateFocusTimer();
 
@@ -187,10 +173,7 @@ function startFocus(taskTitle = null) {
         if (focusSeconds <= 0) {
             clearInterval(focusInterval);
             focusInterval = null;
-            status.textContent = focusTaskTitle
-                ? `Focus session complete: ${focusTaskTitle}`
-                : "Focus session complete";
-            focusTaskTitle = null;
+            status.textContent = "Focus session complete";
             button.textContent = "Start Another Session";
         }
     }, 1000);
@@ -199,7 +182,6 @@ function startFocus(taskTitle = null) {
 let focusSeconds = 25 * 60;
 let focusInterval = null;
 let focusStarted = false;
-let focusTaskTitle = null;
 
 function updateFocusTimer() {
     const timer = document.getElementById("focusTimer");
@@ -598,105 +580,6 @@ if (aiDialog && aiForm && aiDialogClose) {
         button.textContent = "Add Plan to My Tasks";
         aiDialog.close();
     });
-}
-
-const decisionDialog = document.getElementById("decisionDialog");
-const decisionForm = document.getElementById("decisionForm");
-const decisionDialogClose = document.getElementById("decisionDialogClose");
-let recommendedTask = null;
-
-if (decisionDialog && decisionForm && decisionDialogClose) {
-    decisionDialogClose.addEventListener("click", () => decisionDialog.close());
-    decisionDialog.addEventListener("click", (event) => {
-        if (event.target === decisionDialog) decisionDialog.close();
-    });
-
-    decisionForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const status = document.getElementById("decisionStatus");
-        const submit = document.getElementById("decisionSubmit");
-        const result = document.getElementById("decisionResult");
-        const focusButton = document.getElementById("decisionFocusButton");
-        const minutes = Number(
-            document.getElementById("decisionAvailableMinutes").value
-        );
-
-        status.textContent = "";
-        result.hidden = true;
-        focusButton.hidden = true;
-        recommendedTask = null;
-        submit.disabled = true;
-        submit.textContent = "Asking Prism...";
-
-        try {
-            const response = await taskRequest("/api/ai/decide-next-task", {
-                method: "POST",
-                body: JSON.stringify({available_minutes: minutes})
-            });
-            const body = await response.json();
-            if (!response.ok) {
-                throw new Error(body.error || "Unable to decide the next task.");
-            }
-
-            recommendedTask = body.recommended_task;
-            document.getElementById("decisionResultTitle").textContent =
-                recommendedTask
-                    ? recommendedTask.title
-                    : "No task recommended for this focus block";
-            document.getElementById("decisionExplanation").textContent =
-                body.explanation;
-
-            const options = document.getElementById("decisionOptions");
-            options.replaceChildren();
-            body.options.forEach((option) => {
-                const row = document.createElement("div");
-                row.className = `decision-option${option.selected ? " selected" : ""}`;
-
-                const heading = document.createElement("div");
-                heading.className = "decision-option-heading";
-                const label = document.createElement("span");
-                label.textContent = option.label;
-                const probability = document.createElement("strong");
-                probability.textContent =
-                    `${Math.round(option.probability * 100)}%`;
-                heading.append(label, probability);
-
-                const track = document.createElement("div");
-                track.className = "decision-option-track";
-                track.setAttribute("aria-hidden", "true");
-                const fill = document.createElement("div");
-                fill.className = "decision-option-fill";
-                fill.style.setProperty(
-                    "--option-probability",
-                    `${Math.max(0, Math.min(1, option.probability)) * 100}%`
-                );
-                track.append(fill);
-                row.append(heading, track);
-                options.append(row);
-            });
-
-            focusButton.hidden = !recommendedTask;
-            result.hidden = false;
-        } catch (error) {
-            status.textContent = error instanceof Error
-                ? error.message
-                : "Unable to reach TASKMATE AI.";
-        } finally {
-            submit.disabled = false;
-            submit.textContent = "Decide my next task";
-        }
-    });
-
-    document.getElementById("decisionFocusButton")
-        .addEventListener("click", () => {
-            if (!recommendedTask) return;
-            const taskTitle = recommendedTask.title;
-            decisionDialog.close();
-            startFocus(taskTitle);
-            document.querySelector(".focus-card")?.scrollIntoView({
-                behavior: "smooth"
-            });
-        });
 }
 
 const pageAction = new URLSearchParams(window.location.search).get("open");

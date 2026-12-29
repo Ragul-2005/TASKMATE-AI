@@ -23,12 +23,12 @@ Built for the **Sarvam AI Year-End Hackathon 2026**.
 
 ## At a glance
 
-TASKMATE AI helps you turn a goal into a practical plan, choose what to work on
-next, and keep your progress in one place. It combines everyday productivity
-tools with Sarvam AI's language, speech, translation, and decision APIs.
+TASKMATE AI helps you turn goals into practical task plans and track your
+progress in one place. It combines everyday productivity tools with Sarvam
+AI's language, speech, and translation APIs.
 
 - **Plan:** Turn a goal into actionable tasks.
-- **Prioritize:** Ask Prism to recommend a task for the time you have.
+- **Organize:** Manage priorities, deadlines, and task progress.
 - **Focus:** Track tasks, deadlines, streaks, and focused work.
 - **Connect:** See friends' availability and chat with them.
 - **Use your language:** Speak, translate, transliterate, and chat with
@@ -64,9 +64,6 @@ tools with Sarvam AI's language, speech, translation, and decision APIs.
 - Chat with a general-purpose assistant or ask questions about a specific task.
 - Use voice input and spoken responses in supported languages.
 - Transcribe longer recordings with Sarvam Dictate.
-- Ask Prism to recommend a next task based on pending work and available focus
-  time. Review the option probabilities and explanation; the recommendation
-  does not change tasks automatically.
 
 ### Friends
 
@@ -88,7 +85,6 @@ tools with Sarvam AI's language, speech, translation, and decision APIs.
 | Sarvam product | How TASKMATE AI uses it |
 |---|---|
 | **Sarvam 105B** | Creates structured task plans and powers general and task-specific assistant chats. |
-| **Sarvam Prism — Decisions API** | Selects a next-task recommendation from pending tasks, including a defer option, with probabilities for the choices. |
 | **Saaras** | Converts recorded speech to text for goal entry and chat. |
 | **Bulbul** | Speaks assistant responses aloud. |
 | **Sarvam Dictate** | Transcribes longer recordings into clean text. |
@@ -115,7 +111,7 @@ No React, Node.js, Bootstrap, or frontend framework is required.
 
 - Python 3.10 or later
 - Git
-- A Sarvam API key for AI, speech, translation, and Prism features
+- A Sarvam API key for AI, speech, and translation features
 
 The basic app can start without a Sarvam key, but Sarvam-powered features need
 one configured on the server.
@@ -229,7 +225,7 @@ TASKMATE-AI/
 │   ├── db.py                 # SQLite/PostgreSQL schemas and connections
 │   └── models.py             # User, task, and chat data operations
 ├── services/
-│   ├── sarvam.py             # Sarvam AI, speech, translation, and decisions
+│   ├── sarvam.py             # Sarvam AI, speech, and translation services
 │   ├── rescheduling.py       # Overdue-task scheduling logic
 │   └── streak.py             # Task-streak calculations
 ├── templates/                # Flask-rendered HTML pages
